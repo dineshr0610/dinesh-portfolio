@@ -17,6 +17,10 @@ const groups = [
     { to: '/admin/ai-knowledge', label: 'AI knowledge' },
     { to: '/admin/questions', label: 'Visitor questions' },
   ] },
+  { label: 'Media', links: [
+    { to: '/admin/media/upload', label: 'Upload media' },
+    { to: '/admin/media/accounts', label: 'Cloudinary accounts' },
+  ] },
   { label: 'Content', links: [
     { to: '/admin/projects', label: 'Projects' },
     { to: '/admin/achievements', label: 'Achievements' },

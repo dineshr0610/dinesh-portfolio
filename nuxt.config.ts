@@ -97,6 +97,11 @@ export default defineNuxtConfig({
     EMAILJS_PRIVATE_KEY: process.env.EMAILJS_PRIVATE_KEY,
     CONTACT_RECEIVER_EMAIL: process.env.CONTACT_RECEIVER_EMAIL || 'dinesh2370049@ssn.edu.in',
 
+    // Cloudinary multi-account: AES-256-GCM key for API secrets stored in Supabase.
+    // SERVER-ONLY: never move into `public`. Intentionally empty here so the value is never
+    // baked into build output; Nuxt fills it at RUNTIME from the env var NUXT_CLOUDINARY_MASTER_KEY.
+    CLOUDINARY_MASTER_KEY: '',
+
     // Backward-compatible aliases
     EMAILJS_ADMIN_TEMPLATE_ID: process.env.EMAILJS_ADMIN_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_CONTACT || 'template_ykdoosr',
     EMAILJS_USER_TEMPLATE_ID: process.env.EMAILJS_USER_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_AUTOREPLY || 'template_7jt4rmf',
