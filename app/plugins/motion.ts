@@ -40,11 +40,50 @@ export function prefersReducedMotion() {
 }
 
 export default defineNuxtPlugin(async (nuxtApp) => {
-  // Server: register a no-op directive so templates resolve during SSR.
+  // Server: register no-op directives so templates resolve during SSR.
   if (import.meta.server) {
     nuxtApp.vueApp.directive('reveal', { getSSRProps: () => ({}) })
+    nuxtApp.vueApp.directive('tilt', { getSSRProps: () => ({}) })
     return
   }
+
+  /**
+   * `v-tilt`: award-plaque tilt (max 4°) with a light sheen that follows the pointer.
+   * Only for (hover: hover) and (pointer: fine), never with reduced motion. Pairs with the `.tilt` CSS.
+   */
+  type TiltEl = HTMLElement & { __tilt?: () => void }
+  nuxtApp.vueApp.directive('tilt', {
+    mounted(el: TiltEl) {
+      if (prefersReducedMotion() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+      el.classList.add('tilt')
+      let raf = 0
+      const move = (e: PointerEvent) => {
+        cancelAnimationFrame(raf)
+        raf = requestAnimationFrame(() => {
+          const r = el.getBoundingClientRect()
+          const px = (e.clientX - r.left) / r.width
+          const py = (e.clientY - r.top) / r.height
+          el.style.setProperty('--ry', `${(px - 0.5) * 8}deg`)
+          el.style.setProperty('--rx', `${(0.5 - py) * 8}deg`)
+          el.style.setProperty('--mx', `${px * 100}%`)
+          el.style.setProperty('--my', `${py * 100}%`)
+        })
+      }
+      const leave = () => {
+        cancelAnimationFrame(raf)
+        el.style.setProperty('--rx', '0deg')
+        el.style.setProperty('--ry', '0deg')
+      }
+      el.addEventListener('pointermove', move)
+      el.addEventListener('pointerleave', leave)
+      el.__tilt = () => {
+        cancelAnimationFrame(raf)
+        el.removeEventListener('pointermove', move)
+        el.removeEventListener('pointerleave', leave)
+      }
+    },
+    beforeUnmount(el: TiltEl) { el.__tilt?.() },
+  })
 
   const { default: gsap } = await import('gsap')
 

@@ -1,86 +1,90 @@
 <template>
-  <section class="min-h-screen pt-[calc(var(--header-h)+5rem)] pb-24 text-bone">
-    <div class="container mx-auto px-4 lg:px-8 max-w-3xl">
+  <div class="pt-[calc(var(--header-h)+4rem)] md:pt-[calc(var(--header-h)+7rem)]">
+    <header class="shell pb-14">
+      <p class="eyebrow-index mb-8 flex items-center gap-2">
+        <span class="h-1.5 w-1.5 rounded-full bg-signal motion-safe:animate-pulse" aria-hidden="true" />
+        Now · the working log
+      </p>
+      <SplitWords
+        tag="h1"
+        intro
+        class="display text-display-lg text-balance"
+        :segments="[{ text: 'What I’m', br: true }, { text: 'on', class: 'serif-em text-ion' }, { text: 'right now.' }]"
+      />
+    </header>
 
-      <!-- Page Header -->
-      <div class="mb-12 animate-fade-in-up">
-        <div class="inline-block px-3 py-1 bg-white/[0.03] text-slate-400 rounded-full text-sm font-semibold tracking-wide uppercase border border-white/[0.06] mb-4">
-          Live Feed
-        </div>
-        <h1 class="display text-display-md">Dinesh, <span class="serif-em text-ion">now.</span></h1>
-        <p class="mt-3 text-slate-400 text-lg">
-          Daily / weekly updates — what I'm working on right now.
-        </p>
+    <section class="shell pb-[var(--section-y)]">
+      <div v-if="loading" class="space-y-6" aria-busy="true" aria-label="Loading updates">
+        <div v-for="n in 3" :key="n" class="h-24 animate-pulse rounded-card bg-ink-1" />
       </div>
 
-      <div class="space-y-5">
-        <div v-if="loading" class="flex justify-center py-20">
-          <div class="animate-spin rounded-full h-10 w-10 border-4 border-white/[0.08] border-t-indigo-500"></div>
+      <!-- Unavailable or empty: same calm state (error details are never shown to visitors) -->
+      <div v-else-if="error || updates.length === 0" class="rounded-panel border border-dashed border-line-strong p-8 md:p-14">
+        <p class="eyebrow mb-4 text-bone-faint">{{ error ? 'Log unavailable' : 'Nothing logged yet' }}</p>
+        <p class="max-w-xl font-display text-2xl leading-snug text-bone">
+          The log is quiet for now. The best view of what I’m working on is my latest case study, or just ask.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <NuxtLink to="/projects" class="btn-primary">Latest work <span class="btn-arrow" aria-hidden="true">→</span></NuxtLink>
+          <NuxtLink :to="{ path: '/ask', query: { q: 'What is Dinesh working on right now?' } }" class="btn-ghost">Ask Chitti</NuxtLink>
         </div>
-        <div v-else-if="error" class="py-12 text-bone-dim">
-          Updates aren’t available right now.
-        </div>
-        <div v-else-if="updates.length === 0" class="text-center py-20 text-slate-500">
-          <div class="text-5xl mb-4">📭</div>
-          <p>No updates yet.</p>
-        </div>
+      </div>
 
-        <article
-          v-for="u in updates"
-          :key="u.id"
-          class="bg-white/[0.03] rounded-2xl border border-white/[0.06] p-6 hover:bg-white/[0.05] transition-colors animate-fade-in-up"
-          role="article"
-          :aria-labelledby="`upd-${u.id}-title`"
-        >
-          <div class="flex flex-col md:flex-row gap-5">
-            <div class="flex-1 min-w-0">
-              <div class="flex items-baseline justify-between gap-3 mb-3">
-                <h2 :id="`upd-${u.id}-title`" class="font-bold text-lg text-slate-100 leading-snug">{{ u.title }}</h2>
-                <time class="text-xs text-slate-500 whitespace-nowrap font-medium">{{ formatDate(u.date) }}</time>
-              </div>
-
-              <div v-if="u.short" class="text-slate-300 text-sm leading-relaxed" v-html="u.short"></div>
-              <div v-else-if="u.body" class="text-slate-300 text-sm leading-relaxed" v-html="u.body"></div>
-
-              <div v-if="u.tags?.length" class="mt-4 flex flex-wrap gap-2">
-                <span
-                  v-for="t in u.tags"
-                  :key="t"
-                  class="inline-block px-2.5 py-1 bg-white/[0.04] rounded-full text-xs text-slate-400 border border-white/[0.06]"
-                >
-                  #{{ t }}
-                </span>
-              </div>
+      <template v-else>
+        <!-- Currently -->
+        <article class="relative overflow-hidden rounded-panel border border-line bg-ink-1 p-8 md:p-12" :aria-labelledby="`upd-${updates[0].id}-title`" v-reveal>
+          <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-ion/10 blur-3xl" aria-hidden="true" />
+          <div class="relative grid gap-10 lg:grid-cols-12">
+            <div class="lg:col-span-8">
+              <p class="eyebrow mb-5 text-signal">Currently · {{ formatDate(updates[0].date) }}</p>
+              <h2 :id="`upd-${updates[0].id}-title`" class="font-display text-[clamp(1.75rem,3.4vw,3rem)] leading-[1.08] text-bone text-balance">{{ updates[0].title }}</h2>
+              <div v-if="updates[0].short || updates[0].body" class="rich mt-6 max-w-prose" v-html="updates[0].short || updates[0].body" />
+              <ul v-if="updates[0].tags?.length" class="mt-6 flex flex-wrap gap-2">
+                <li v-for="t in updates[0].tags" :key="t" class="chip">{{ t }}</li>
+              </ul>
             </div>
-
-            <!-- media column -->
-            <div v-if="u.media?.type === 'video' || u.image" class="w-full md:w-48 flex-shrink-0">
-              <div v-if="u.media?.type === 'video'" class="aspect-video bg-black/40 rounded-xl overflow-hidden border border-white/[0.06]">
-                <video
-                  :src="u.media.src"
-                  :poster="u.media.poster"
-                  controls
-                  preload="metadata"
-                  class="w-full h-full object-cover"
-                >
-                  Your browser does not support video.
-                </video>
-              </div>
-
-              <div v-else-if="u.image" class="aspect-video overflow-hidden rounded-xl border border-white/[0.06]">
-                <img :src="u.image" :alt="u.title" class="w-full h-full object-cover" loading="lazy" />
-              </div>
+            <div v-if="updates[0].media?.type === 'video' || updates[0].image" class="lg:col-span-4">
+              <video v-if="updates[0].media?.type === 'video'" :src="updates[0].media.src" :poster="updates[0].media.poster" controls playsinline preload="metadata" class="aspect-video w-full rounded-card bg-ink-2 object-cover" />
+              <img v-else :src="cld(updates[0].image, 800)" :alt="updates[0].title" loading="lazy" class="aspect-[4/3] w-full rounded-card object-cover">
             </div>
           </div>
         </article>
-      </div>
 
-    </div>
-  </section>
+        <!-- Log -->
+        <ol v-if="updates.length > 1" class="mt-16" v-reveal="{ stagger: '[data-r]', each: 0.06 }">
+          <li
+            v-for="u in updates.slice(1)"
+            :key="u.id"
+            data-r
+            class="grid gap-4 border-t border-line py-8 md:grid-cols-[10rem_1fr_12rem] md:gap-10"
+            :aria-labelledby="`upd-${u.id}-title`"
+          >
+            <time class="font-mono text-xs uppercase tracking-[0.12em] text-bone-faint">{{ formatDate(u.date) }}</time>
+            <div>
+              <h2 :id="`upd-${u.id}-title`" class="font-display text-xl leading-snug text-bone">{{ u.title }}</h2>
+              <div v-if="u.short" class="rich mt-3 text-sm" v-html="u.short" />
+              <div v-else-if="u.body" class="rich mt-3 text-sm" v-html="u.body" />
+              <ul v-if="u.tags?.length" class="mt-4 flex flex-wrap gap-2">
+                <li v-for="t in u.tags" :key="t" class="chip">{{ t }}</li>
+              </ul>
+            </div>
+            <div v-if="u.media?.type === 'video' || u.image">
+              <video v-if="u.media?.type === 'video'" :src="u.media.src" :poster="u.media.poster" controls playsinline preload="metadata" class="aspect-video w-full rounded-xl bg-ink-2 object-cover" />
+              <img v-else :src="cld(u.image, 480)" :alt="u.title" loading="lazy" class="aspect-video w-full rounded-xl object-cover">
+            </div>
+          </li>
+        </ol>
+      </template>
+    </section>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import SplitWords from '~/components/ui/SplitWords.vue'
+import { cld } from '~/utils/media'
+
+useHead({ title: 'Now — Dinesh R' })
 
 type UpdateItem = {
   id: string

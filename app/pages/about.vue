@@ -128,7 +128,7 @@ const education = [
       <div class="flex flex-col gap-10 rounded-panel border border-line bg-ink-1 p-8 md:flex-row md:items-end md:justify-between md:p-14" v-reveal>
         <div>
           <p class="eyebrow mb-5">Open to internships · Remote ready</p>
-          <a href="mailto:dinesh2370049@ssn.edu.in" class="link-u font-display text-[clamp(1.5rem,3.4vw,2.75rem)] text-bone">dinesh2370049@ssn.edu.in</a>
+          <a href="mailto:dinesh2370049@ssn.edu.in" class="link-u break-all font-display text-[clamp(1.5rem,3.4vw,2.75rem)] text-bone sm:break-normal">dinesh2370049@ssn.edu.in</a>
         </div>
         <div class="flex flex-wrap gap-3">
           <a href="/Dinesh_Resume.pdf" target="_blank" rel="noopener" class="btn-primary">Résumé ↗</a>

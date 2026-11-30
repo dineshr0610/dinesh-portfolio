@@ -58,7 +58,7 @@ function isActive(to: string) {
 
 <template>
   <header
-    class="fixed inset-x-0 top-0 z-header transition-[transform,background-color,border-color] duration-600 ease-out-expo"
+    class="vt-header fixed inset-x-0 top-0 z-header transition-[transform,background-color,border-color] duration-600 ease-out-expo"
     :class="[
       hidden ? '-translate-y-full' : 'translate-y-0',
       scrolled || mobileOpen ? 'border-b border-line bg-ink-0/75 backdrop-blur-xl' : 'border-b border-transparent',

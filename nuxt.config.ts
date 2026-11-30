@@ -13,6 +13,11 @@ export default defineNuxtConfig({
 
   srcDir: 'app',
 
+  // View Transitions API where supported (Chromium, Safari 18+). Other browsers keep the CSS page transition.
+  experimental: {
+    viewTransition: true,
+  },
+
   app: {
     pageTransition: { name: 'page', mode: 'out-in' },
     head: {

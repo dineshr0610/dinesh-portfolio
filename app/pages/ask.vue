@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SpeakerWaveIcon, StopIcon, CheckIcon, ChevronRightIcon } from '@heroicons/vue/24/outline'
 /**
  * Chitti: conversation UI for the portfolio's RAG assistant.
  * API contract unchanged:
@@ -6,10 +7,13 @@
  *   POST /api/ask { question, email, intent: 'submit_email' }    → { type: 'fallback_saved' }
  * The thread is client-side presentation only; each question is still a single request.
  */
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { marked } from 'marked'
 import RelatedItems from '~/components/ai/RelatedItems.vue'
 import { prefersReducedMotion } from '~/plugins/motion'
+
+const NeuralCore = defineAsyncComponent(() => import('~/components/three/NeuralCore.vue'))
+const NeuralCoreStatic = defineAsyncComponent(() => import('~/components/three/NeuralCoreStatic.vue'))
 
 useHead({ title: 'Chitti — Ask Dinesh’s AI' })
 
@@ -52,6 +56,32 @@ const prompts = [
 ]
 
 const empty = computed(() => thread.value.length === 0)
+
+// Avatar state: thinking while the request runs, answering while the reply reveals, idle otherwise.
+const avatarFallback = ref(false)
+const coreState = computed<'idle' | 'thinking' | 'answering'>(() => {
+  if (loading.value) return 'thinking'
+  const last = thread.value[thread.value.length - 1]
+  if (last?.role === 'assistant' && last.shown !== undefined && last.shown !== last.text) return 'answering'
+  return 'idle'
+})
+const stateMeta = computed(() => ({
+  idle: { label: 'Online', cls: 'text-signal' },
+  thinking: { label: 'Thinking', cls: 'text-ion' },
+  answering: { label: 'Answering', cls: 'text-ember' },
+}[coreState.value]))
+
+// The sidebar (and its WebGL avatar) only exists at lg+. Don't allocate a GPU context on phones.
+const showAvatar = ref(false)
+let mqlOff: (() => void) | null = null
+onMounted(() => {
+  const mql = window.matchMedia('(min-width: 1024px)')
+  const sync = () => { showAvatar.value = mql.matches }
+  sync()
+  mql.addEventListener('change', sync)
+  mqlOff = () => mql.removeEventListener('change', sync)
+})
+onBeforeUnmount(() => mqlOff?.())
 
 function render(text: string) {
   return text ? String(marked.parse(text)) : ''
@@ -234,16 +264,21 @@ onBeforeUnmount(() => {
       <aside class="hidden pt-14 lg:col-span-3 lg:block">
         <div class="sticky top-[calc(var(--header-h)+2rem)] space-y-10">
           <div>
-            <div class="flex items-center gap-3">
-              <span class="relative grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-ion-deep to-ion">
-                <span class="h-3 w-3 rounded-full bg-bone shadow-[0_0_14px_rgba(236,232,225,0.9)]" />
-              </span>
-              <div>
-                <p class="font-display text-lg text-bone">Chitti</p>
-                <p class="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-signal">
-                  <span class="h-1.5 w-1.5 rounded-full bg-signal" /> Online
-                </p>
-              </div>
+            <!-- Chitti avatar: the same neural core as the home page, its energy mirrors what Chitti is doing -->
+            <div class="relative mb-5 aspect-square w-full max-w-[220px] overflow-hidden rounded-card border border-line bg-ink-1">
+              <div class="absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_50%,rgba(91,95,239,0.14),transparent_70%)]" aria-hidden="true" />
+              <ClientOnly>
+                <template v-if="showAvatar">
+                  <NeuralCoreStatic v-if="avatarFallback" variant="mini" />
+                  <NeuralCore v-else variant="mini" :state="coreState" @unsupported="avatarFallback = true" />
+                </template>
+              </ClientOnly>
+            </div>
+            <div>
+              <p class="font-display text-lg text-bone">Chitti</p>
+              <p class="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em]" :class="stateMeta.cls" aria-live="polite">
+                <span class="h-1.5 w-1.5 rounded-full bg-current" /> {{ stateMeta.label }}
+              </p>
             </div>
             <p class="mt-5 text-sm leading-relaxed text-bone-dim">
               A retrieval-augmented assistant grounded in Dinesh’s real projects, timeline and achievements.
@@ -316,8 +351,8 @@ onBeforeUnmount(() => {
                 />
 
                 <div v-if="m.kind === 'answer' && m.shown === m.text" class="mt-4 flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.12em] text-bone-faint">
-                  <button v-if="speakingId !== m.id" type="button" class="hover:text-bone" @click="speak(m.text, m.id)">▷ Listen</button>
-                  <button v-else type="button" class="text-ion hover:text-bone" @click="stopSpeaking">■ Stop</button>
+                  <button v-if="speakingId !== m.id" type="button" class="inline-flex items-center gap-1.5 hover:text-bone" @click="speak(m.text, m.id)"><SpeakerWaveIcon class="h-3.5 w-3.5" aria-hidden="true" /> Listen</button>
+                  <button v-else type="button" class="inline-flex items-center gap-1.5 text-ion hover:text-bone" @click="stopSpeaking"><StopIcon class="h-3.5 w-3.5" aria-hidden="true" /> Stop</button>
                 </div>
 
                 <RelatedItems v-if="m.related?.length && m.shown === m.text" :items="m.related" />
@@ -332,7 +367,7 @@ onBeforeUnmount(() => {
             </span>
             <ul class="space-y-2 pt-1.5 font-mono text-xs" aria-label="Chitti is thinking">
               <li v-for="(s, i) in STEPS" v-show="i <= step" :key="s" class="flex items-center gap-2" :class="i < step ? 'text-bone-faint' : 'text-bone'">
-                <span aria-hidden="true">{{ i < step ? '✓' : '›' }}</span>{{ s }}<span v-if="i === step" class="dots" aria-hidden="true" />
+                <CheckIcon v-if="i < step" class="h-3.5 w-3.5" aria-hidden="true" /><ChevronRightIcon v-else class="h-3.5 w-3.5" aria-hidden="true" />{{ s }}<span v-if="i === step" class="dots" aria-hidden="true" />
               </li>
             </ul>
           </li>

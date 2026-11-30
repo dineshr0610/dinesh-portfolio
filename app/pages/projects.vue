@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import SplitWords from '~/components/ui/SplitWords.vue'
 import { cld, plain, projectRange, projectAnchor, pad2 } from '~/utils/media'
 
@@ -13,6 +13,15 @@ function host(url?: string | null) {
   if (!url) return ''
   try { return new URL(url).host.replace(/^www\./, '') } catch { return '' }
 }
+
+// Jump to a deep-linked case study before the View Transition captures the new page,
+// so a card → frame morph lands on screen. (Nuxt's own hash scroll runs later.)
+const route = useRoute()
+onMounted(() => {
+  if (!route.hash) return
+  const target = document.querySelector(route.hash)
+  if (target) target.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' })
+})
 
 function react(type: 'project' | 'idle') {
   if (import.meta.client) window.dispatchEvent(new CustomEvent('ai:react', { detail: type }))
@@ -98,7 +107,8 @@ function react(type: 'project' | 'idle') {
               :srcset="`${cld(p.image, 900)} 900w, ${cld(p.image, 1400)} 1400w, ${cld(p.image, 2200)} 2200w`"
               sizes="(min-width: 1440px) 1340px, 92vw"
               :alt="`${p.title} interface`"
-              loading="lazy"
+              :style="{ viewTransitionName: `project-media-${p.id}` }"
+              :loading="route.hash === `#${projectAnchor(p)}` ? 'eager' : 'lazy'"
               decoding="async"
               class="h-full w-full object-cover object-top transition-transform duration-[1600ms] ease-out-expo group-hover:scale-[1.015]"
             >

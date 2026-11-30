@@ -1,4 +1,5 @@
 <script setup>
+import { PlayIcon, XMarkIcon, ArrowLeftIcon, ArrowRightIcon } from '@heroicons/vue/24/outline'
 import StoryPlayer from '~/components/StoryPlayer.vue'
 import SplitWords from '~/components/ui/SplitWords.vue'
 import { useCinematicAudio } from '~/composables/useCinematicAudio'
@@ -142,7 +143,7 @@ onBeforeUnmount(() => {
         />
       </div>
       <button v-if="items.length" type="button" class="btn-ghost self-start md:self-auto" @click="openStory">
-        <span aria-hidden="true">▶</span> Watch as a film
+        <PlayIcon class="h-4 w-4" aria-hidden="true" /> Watch as a film
       </button>
     </header>
 
@@ -175,6 +176,7 @@ onBeforeUnmount(() => {
             class="group relative block w-full overflow-hidden rounded-card bg-ink-2"
             :class="slot(i).aspect"
             :aria-label="`Open ${item.title || 'frame'}`"
+            :data-cursor="item.type === 'video' ? 'Play' : 'View'"
             @click="openLightbox(item)"
           >
             <img
@@ -187,7 +189,7 @@ onBeforeUnmount(() => {
               class="h-full w-full object-cover transition-transform duration-[1600ms] ease-out-expo group-hover:scale-[1.04]"
             >
             <span class="absolute inset-0 bg-ink-0/0 transition-colors duration-600 group-hover:bg-ink-0/20" />
-            <span v-if="item.type === 'video'" class="absolute right-4 top-4 rounded-full bg-ink-0/70 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-bone backdrop-blur">▶ Film</span>
+            <span v-if="item.type === 'video'" class="absolute right-4 top-4 rounded-full bg-ink-0/70 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-bone backdrop-blur"><span class="inline-flex items-center gap-1.5"><PlayIcon class="h-3 w-3" aria-hidden="true" /> Film</span></span>
           </button>
           <figcaption class="mt-4 flex items-baseline justify-between gap-6">
             <span>
@@ -214,7 +216,7 @@ onBeforeUnmount(() => {
         >
           <div class="shell flex h-16 shrink-0 items-center justify-between">
             <span class="font-mono text-xs text-bone-faint">{{ pad2(activeIndex + 1) }} / {{ pad2(items.length) }}</span>
-            <button class="grid h-10 w-10 place-items-center rounded-full border border-line-strong text-bone hover:bg-white/5" aria-label="Close" @click="closeLightbox">✕</button>
+            <button class="grid h-10 w-10 place-items-center rounded-full border border-line-strong text-bone hover:bg-white/5" aria-label="Close" @click="closeLightbox"><XMarkIcon class="h-5 w-5" aria-hidden="true" /></button>
           </div>
 
           <div class="relative flex min-h-0 flex-1 items-center justify-center px-4 md:px-20" @click.self="closeLightbox">
@@ -240,8 +242,8 @@ onBeforeUnmount(() => {
             />
 
             <template v-if="items.length > 1">
-              <button class="absolute left-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong text-bone hover:bg-white/5 md:grid" aria-label="Previous" @click="prevItem">←</button>
-              <button class="absolute right-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong text-bone hover:bg-white/5 md:grid" aria-label="Next" @click="nextItem">→</button>
+              <button class="absolute left-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong text-bone hover:bg-white/5 md:grid" aria-label="Previous" @click="prevItem"><ArrowLeftIcon class="h-5 w-5" aria-hidden="true" /></button>
+              <button class="absolute right-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-line-strong text-bone hover:bg-white/5 md:grid" aria-label="Next" @click="nextItem"><ArrowRightIcon class="h-5 w-5" aria-hidden="true" /></button>
             </template>
           </div>
 

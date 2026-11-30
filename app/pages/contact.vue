@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CheckIcon } from '@heroicons/vue/24/outline'
 import { ref, reactive } from 'vue'
 import SplitWords from '~/components/ui/SplitWords.vue'
 
@@ -113,7 +114,7 @@ async function copyEmail() {
             <div class="flex flex-wrap items-center gap-3">
               <a :href="`mailto:${EMAIL}`" class="link-u font-display text-[clamp(1.25rem,2.4vw,1.9rem)] text-bone">{{ EMAIL }}</a>
               <button type="button" class="chip transition-colors hover:border-line-strong hover:text-bone" @click="copyEmail">
-                {{ copied ? '✓ Copied' : 'Copy' }}
+                <CheckIcon v-if="copied" class="h-3.5 w-3.5" aria-hidden="true" />{{ copied ? 'Copied' : 'Copy' }}
               </button>
             </div>
           </div>
@@ -140,7 +141,7 @@ async function copyEmail() {
         <div class="rounded-panel border border-line bg-ink-1 p-6 md:p-10" v-reveal="{ y: 40 }">
           <Transition name="swap" mode="out-in">
             <div v-if="sent" key="sent" class="flex min-h-[420px] flex-col items-start justify-center">
-              <span class="grid h-14 w-14 place-items-center rounded-full bg-signal/15 text-2xl text-signal" aria-hidden="true">✓</span>
+              <span class="grid h-14 w-14 place-items-center rounded-full bg-signal/15 text-2xl text-signal" aria-hidden="true"><CheckIcon class="h-6 w-6" aria-hidden="true" /></span>
               <h2 class="display mt-8 text-3xl">Message received.</h2>
               <p class="mt-3 max-w-sm text-bone-dim">Thank you for writing. You’ll hear back from me soon, usually within two days.</p>
               <button type="button" class="btn-ghost mt-10" @click="sent = false">Send another</button>

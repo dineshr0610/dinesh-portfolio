@@ -19,13 +19,13 @@
           :disabled="items.length <= 1"
           aria-label="Previous highlight"
           @click="prev"
-        >←</button>
+        ><ArrowLeftIcon class="h-4 w-4" aria-hidden="true" /></button>
         <button
           class="grid h-9 w-9 place-items-center rounded-full border border-line text-bone-dim transition-colors hover:border-line-strong hover:text-bone disabled:opacity-30"
           :disabled="items.length <= 1"
           aria-label="Next highlight"
           @click="next"
-        >→</button>
+        ><ArrowRightIcon class="h-4 w-4" aria-hidden="true" /></button>
       </div>
     </div>
 
@@ -63,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/vue/24/outline'
 import { ref, onMounted, onUnmounted, computed } from 'vue'
 
 const { data: itemsData, pending } = await useFetch('/api/social-highlights')

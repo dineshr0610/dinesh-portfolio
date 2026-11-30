@@ -65,11 +65,90 @@ const groups = [
     </aside>
 
     <!-- Main content -->
-    <main class="mt-14 flex-1 p-4 transition-all duration-300 md:ml-64 md:mt-0 md:p-10">
+    <main class="admin-console mt-14 min-w-0 flex-1 p-4 transition-all duration-300 md:ml-64 md:mt-0 md:p-10">
       <slot />
     </main>
   </div>
 </template>
+
+<style>
+/* ==========================================================================
+   Admin console theme (visual only)
+   Re-skins the utility classes the admin pages already use. No template or
+   logic in pages/admin/** is touched. Everything is prefixed with
+   .admin-console so it never leaks into the public site.
+   ========================================================================== */
+.admin-console { --c-ink: #16181F; --c-muted: #6B6A66; --c-line: #E2DED6; --c-card: #FFFFFF; }
+
+.admin-console h1, .admin-console h2, .admin-console h3 {
+  font-family: 'Clash Display', Inter, sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+
+/* Surfaces */
+.admin-console .bg-white { background: var(--c-card); }
+.admin-console .bg-white.shadow, .admin-console .bg-white.shadow-sm,
+.admin-console .bg-white.shadow-md, .admin-console .bg-white.shadow-lg {
+  box-shadow: 0 1px 0 rgba(22, 24, 31, 0.04), 0 8px 24px -16px rgba(22, 24, 31, 0.18);
+  border: 1px solid var(--c-line);
+}
+.admin-console .rounded-lg.bg-white, .admin-console .rounded-xl.bg-white { border-radius: 16px; }
+.admin-console .bg-gray-50, .admin-console .bg-slate-50 { background: #F8F7F4; }
+.admin-console .bg-gray-100, .admin-console .bg-slate-100 { background: #EFECE6; }
+.admin-console .border-gray-200, .admin-console .border-slate-200, .admin-console .border-gray-300 { border-color: var(--c-line); }
+
+/* Text */
+.admin-console .text-gray-900 { color: var(--c-ink); }
+.admin-console .text-gray-700, .admin-console .text-slate-700 { color: #34363D; }
+.admin-console .text-gray-500, .admin-console .text-slate-500, .admin-console .text-gray-600, .admin-console .text-slate-600 { color: var(--c-muted); }
+.admin-console .text-indigo-600, .admin-console .text-blue-600 { color: var(--ion-deep); }
+
+/* Primary actions → ink pill */
+.admin-console .bg-indigo-600 {
+  background: var(--ink-0);
+  color: var(--bone);
+  border-radius: 999px;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+.admin-console .bg-indigo-600:hover, .admin-console .hover\:bg-indigo-700:hover { background: var(--ion-deep); }
+.admin-console .bg-indigo-600:active { transform: scale(0.98); }
+
+/* Form fields */
+.admin-console input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.admin-console select,
+.admin-console textarea {
+  background: #FFFFFF;
+  border: 1px solid var(--c-line);
+  border-radius: 12px;
+  color: var(--c-ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.admin-console input:focus, .admin-console select:focus, .admin-console textarea:focus {
+  outline: none;
+  border-color: var(--ion-deep);
+  box-shadow: 0 0 0 3px rgba(91, 95, 239, 0.15);
+}
+.admin-console input[type="checkbox"], .admin-console input[type="radio"] { accent-color: var(--ion-deep); }
+.admin-console label { color: #34363D; }
+
+/* Tables */
+.admin-console table { border-collapse: separate; border-spacing: 0; width: 100%; }
+.admin-console thead th {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--c-muted);
+  background: #F8F7F4;
+  border-bottom: 1px solid var(--c-line);
+}
+.admin-console tbody tr { transition: background-color 0.15s ease; }
+.admin-console tbody tr:hover { background: #FAF9F6; }
+.admin-console tbody td { border-bottom: 1px solid #EFECE6; }
+</style>
 
 <style scoped>
 .nav {

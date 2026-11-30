@@ -1,4 +1,5 @@
 <script setup>
+import { PlayIcon } from '@heroicons/vue/24/outline'
 import StoryPlayer from '~/components/StoryPlayer.vue'
 import SplitWords from '~/components/ui/SplitWords.vue'
 import { useCinematicAudio } from '~/composables/useCinematicAudio'
@@ -94,6 +95,7 @@ function openStory() {
         type="button"
         class="group relative flex min-h-[340px] w-full flex-col justify-end overflow-hidden rounded-panel border border-line-strong bg-ink-1 p-8 text-left md:min-h-[420px] md:p-12"
         v-reveal="{ y: 40 }"
+        data-cursor="Play"
         @click="openStory"
       >
         <div class="absolute inset-0 grid grid-cols-4" aria-hidden="true">
@@ -180,7 +182,7 @@ function openStory() {
                       <template v-else>
                         <img :src="cld(item.media.poster || item.image, 700)" :alt="item.title + ' poster'" class="h-full w-full object-cover opacity-75" loading="lazy">
                         <button class="group absolute inset-0 grid place-items-center" :aria-label="`Play video for ${item.title}`" @click="play(item.id)">
-                          <span class="grid h-14 w-14 place-items-center rounded-full bg-bone/90 text-ink-0 transition-transform duration-400 group-hover:scale-110">▶</span>
+                          <span class="grid h-14 w-14 place-items-center rounded-full bg-bone/90 text-ink-0 transition-transform duration-400 group-hover:scale-110"><PlayIcon class="ml-0.5 h-6 w-6" aria-hidden="true" /></span>
                         </button>
                       </template>
                     </div>

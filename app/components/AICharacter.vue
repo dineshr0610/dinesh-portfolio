@@ -44,7 +44,7 @@ watch(() => route.path, () => { if (import.meta.client) onScroll() })
     <NuxtLink
       v-if="!hiddenOnRoute && visible"
       to="/ask"
-      class="group fixed bottom-5 right-5 z-float flex h-12 items-center gap-3 rounded-full border border-line-strong bg-ink-1/85 pl-2 pr-5 text-sm text-bone shadow-float backdrop-blur-xl transition-[border-color,transform] duration-400 ease-out-expo hover:-translate-y-0.5 hover:border-ion/50 md:bottom-8 md:right-8"
+      class="vt-launcher group fixed bottom-5 right-5 z-float flex h-12 items-center gap-3 rounded-full border border-line-strong bg-ink-1/85 pl-2 pr-5 text-sm text-bone shadow-float backdrop-blur-xl transition-[border-color,transform] duration-400 ease-out-expo hover:-translate-y-0.5 hover:border-ion/50 md:bottom-8 md:right-8"
       aria-label="Ask Chitti, the portfolio's AI assistant"
     >
       <span class="relative grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-ion-deep to-ion">

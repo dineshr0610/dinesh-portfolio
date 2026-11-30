@@ -7,6 +7,7 @@
     </main>
     <Footer />
     <AICharacter />
+    <ClientOnly><CursorLabel /></ClientOnly>
   </div>
 </template>
 
@@ -14,4 +15,5 @@
 import Header from '~/components/Header.vue'
 import Footer from '~/components/Footer.vue'
 import AICharacter from '~/components/AICharacter.vue'
+import CursorLabel from '~/components/ui/CursorLabel.vue'
 </script>

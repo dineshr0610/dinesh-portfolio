@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PlayIcon } from '@heroicons/vue/24/outline'
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 import SplitWords from '~/components/ui/SplitWords.vue'
 import ScrubText from '~/components/ui/ScrubText.vue'
@@ -7,6 +8,7 @@ import { cld, plain, projectRange, projectAnchor, yearOf, pad2 } from '~/utils/m
 import { prefersReducedMotion, MOTION } from '~/plugins/motion'
 
 const NeuralCore = defineAsyncComponent(() => import('~/components/three/NeuralCore.vue'))
+const NeuralCoreStatic = defineAsyncComponent(() => import('~/components/three/NeuralCoreStatic.vue'))
 
 useHead({ title: 'Dinesh R — Frontend & Applied AI Engineer' })
 
@@ -64,6 +66,7 @@ function galleryThumb(item: any) {
 // Hero intro choreography (headline handled by SplitWords)
 const hero = ref<HTMLElement | null>(null)
 const coreReady = ref(false)
+const coreFallback = ref(false)
 onMounted(async () => {
   const el = hero.value
   if (!el) return
@@ -95,7 +98,14 @@ onMounted(async () => {
       </div>
 
       <ClientOnly>
-        <NeuralCore class="-z-[5] transition-opacity duration-900" :class="coreReady ? 'opacity-100' : 'opacity-0'" @ready="coreReady = true" />
+        <NeuralCoreStatic v-if="coreFallback" class="-z-[5]" />
+        <NeuralCore
+          v-else
+          class="-z-[5] transition-opacity duration-900"
+          :class="coreReady ? 'opacity-100' : 'opacity-0'"
+          @ready="coreReady = true"
+          @unsupported="coreFallback = true"
+        />
       </ClientOnly>
 
       <div class="shell relative flex flex-1 flex-col justify-end pb-10 pt-[calc(var(--header-h)+2rem)] md:justify-center md:pb-0">
@@ -214,6 +224,7 @@ onMounted(async () => {
         >
           <NuxtLink
             :to="`/projects#${projectAnchor(p)}`"
+            data-cursor="Case study"
             class="group grid overflow-hidden rounded-panel border border-line bg-ink-1 transition-colors duration-400 hover:border-line-strong lg:mb-10 lg:min-h-[560px] lg:grid-cols-12"
           >
             <div class="flex flex-col justify-between gap-10 p-7 md:p-10 lg:col-span-5">
@@ -241,6 +252,7 @@ onMounted(async () => {
                 v-if="p.image"
                 :src="cld(p.image, 1400)"
                 :alt="`${p.title} preview`"
+                :style="{ viewTransitionName: `project-media-${p.id}` }"
                 loading="lazy"
                 decoding="async"
                 class="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-out-expo group-hover:scale-[1.03]"
@@ -314,7 +326,7 @@ onMounted(async () => {
           <SplitWords id="journey-title" class="display text-display-md" :segments="[{ text: 'From a village school' }, { text: 'to here.', class: 'serif-em text-bone-dim' }]" />
         </div>
         <NuxtLink to="/timeline" class="btn-ghost">
-          <span aria-hidden="true">▶</span> Play the story
+          <PlayIcon class="h-4 w-4" aria-hidden="true" /> Play the story
         </NuxtLink>
       </div>
 
@@ -323,6 +335,7 @@ onMounted(async () => {
           v-for="item in journey"
           :key="item.id"
           to="/timeline"
+          data-cursor="Read"
           class="group relative flex w-[78vw] max-w-[360px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-card border border-line bg-ink-1 p-6 transition-colors duration-400 hover:border-line-strong sm:w-[46vw]"
           style="min-height: 340px"
         >
@@ -404,6 +417,7 @@ onMounted(async () => {
               v-for="(g, i) in galleryThumbs"
               :key="g.id"
               to="/gallery"
+              data-cursor="View"
               class="group relative overflow-hidden rounded-card border border-line bg-ink-2"
               :class="i === 0 ? 'col-span-2 aspect-[16/10]' : 'aspect-square'"
             >

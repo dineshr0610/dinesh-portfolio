@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PlayIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 import { marked } from 'marked'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SplitWords from '~/components/ui/SplitWords.vue'
@@ -164,6 +165,8 @@ onBeforeUnmount(() => {
             type="button"
             class="group relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-panel border border-ember/20 bg-ink-1 p-8 text-left transition-[border-color,box-shadow] duration-600 ease-out-expo hover:border-ember/50 hover:shadow-glow-ember md:p-10"
             v-reveal="{ delay: i * 0.1, y: 40 }"
+            v-tilt
+            data-cursor="Open"
             @click="openAchievement(a, $event)"
           >
             <img
@@ -205,7 +208,7 @@ onBeforeUnmount(() => {
               >
                 <span class="relative hidden aspect-[4/3] overflow-hidden rounded-lg bg-ink-2 md:block">
                   <img v-if="cover(item)" :src="cover(item, 300)" alt="" loading="lazy" class="h-full w-full object-cover grayscale transition-[filter,transform] duration-600 group-hover:scale-105 group-hover:grayscale-0">
-                  <span v-if="item.media?.type === 'video'" class="absolute bottom-1 right-1 rounded bg-ink-0/80 px-1.5 font-mono text-[10px] text-bone">▶</span>
+                  <span v-if="item.media?.type === 'video'" class="absolute bottom-1 right-1 rounded bg-ink-0/80 px-1.5 font-mono text-[10px] text-bone"><PlayIcon class="h-3 w-3" aria-hidden="true" /></span>
                 </span>
                 <span>
                   <span class="font-mono text-[11px] uppercase tracking-[0.12em] text-bone-faint">{{ label(item.type) }}<template v-if="formatDate(item.achieved_at)"> · {{ formatDate(item.achieved_at) }}</template></span>
@@ -234,7 +237,7 @@ onBeforeUnmount(() => {
           <div class="sheet-panel max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-panel border border-line-strong bg-ink-1 md:rounded-panel">
             <div class="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-ink-1/95 px-6 py-4 backdrop-blur">
               <span class="font-mono text-xs uppercase tracking-[0.14em] text-ember">{{ label(selectedAchievement.type) }} · {{ toYear(selectedAchievement) }}</span>
-              <button ref="closeBtn" class="grid h-9 w-9 place-items-center rounded-full border border-line text-bone-dim hover:border-line-strong hover:text-bone" aria-label="Close" @click="closeAchievement">✕</button>
+              <button ref="closeBtn" class="grid h-9 w-9 place-items-center rounded-full border border-line text-bone-dim hover:border-line-strong hover:text-bone" aria-label="Close" @click="closeAchievement"><XMarkIcon class="h-4 w-4" aria-hidden="true" /></button>
             </div>
 
             <div v-if="selectedAchievement.image_url || selectedAchievement.media?.src" class="bg-ink-0">

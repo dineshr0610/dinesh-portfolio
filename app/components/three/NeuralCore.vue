@@ -12,12 +12,19 @@
  *  - reduced motion → static frame, no loop
  *  - every GPU resource is disposed on unmount
  */
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { detectDeviceTier, markWebGLLost } from '~/composables/useDeviceTier'
+
+export type CoreState = 'idle' | 'thinking' | 'answering'
 
 const props = withDefaults(defineProps<{
   /** Element whose scroll progress drives the "recede" transition (defaults to the canvas parent). */
   scrollTarget?: HTMLElement | null
-}>(), { scrollTarget: null })
+  /** hero: full-bleed, pointer + scroll reactive. mini: centred avatar (Chitti on /ask). */
+  variant?: 'hero' | 'mini'
+  /** Visible AI state: drives surface energy and speed. */
+  state?: CoreState
+}>(), { scrollTarget: null, variant: 'hero', state: 'idle' })
 
 const emit = defineEmits<{ ready: []; unsupported: [] }>()
 
@@ -172,6 +179,13 @@ onMounted(async () => {
   const cv = canvas.value
   if (!host || !cv) return
 
+  const tier = detectDeviceTier()
+  if (tier === 'static') {
+    emit('unsupported')
+    return
+  }
+  const mini = props.variant === 'mini'
+
   let THREE: typeof import('three')
   try {
     THREE = await import('three')
@@ -194,8 +208,9 @@ onMounted(async () => {
   }
 
   const isMobile = window.matchMedia('(max-width: 767px)').matches
+  const lite = tier === 'lite' || mini
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const dprCap = isMobile ? 1.25 : 1.75
+  const dprCap = mini ? 2 : lite ? 1.25 : 1.75
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap))
   renderer.setClearColor(0x000000, 0)
 
@@ -220,7 +235,7 @@ onMounted(async () => {
     uPointer: { value: new THREE.Vector3(0, 0, 1) },
     uIon, uEmber, uBone,
   }
-  const coreGeo = new THREE.IcosahedronGeometry(1, isMobile ? 22 : 44)
+  const coreGeo = new THREE.IcosahedronGeometry(1, mini ? 18 : lite ? 22 : 44)
   const coreMat = new THREE.ShaderMaterial({
     vertexShader: CORE_VERT,
     fragmentShader: CORE_FRAG,
@@ -234,7 +249,7 @@ onMounted(async () => {
   ring.rotation.set(1.2, 0, -0.32)
   world.add(ring)
 
-  const count = isMobile ? 700 : 1600
+  const count = mini ? 360 : lite ? 700 : 1600
   const aAngle = new Float32Array(count)
   const aRadius = new Float32Array(count)
   const aY = new Float32Array(count)
@@ -261,7 +276,7 @@ onMounted(async () => {
   const ringUniforms = {
     uTime: { value: 0 },
     uPixelRatio: { value: renderer.getPixelRatio() },
-    uSize: { value: isMobile ? 4.2 : 3.6 },
+    uSize: { value: mini ? 2.4 : isMobile ? 4.2 : 3.6 },
     uReveal: { value: reduced ? 1 : 0 },
     uBone, uIon,
   }
@@ -295,7 +310,11 @@ onMounted(async () => {
     camera.updateProjectionMatrix()
     const visH = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z
     const visW = visH * camera.aspect
-    if (w >= 1024) {
+    if (mini) {
+      base.x = 0
+      base.y = 0
+      base.s = Math.min(visW, visH) * 0.96 / 5.4
+    } else if (w >= 1024) {
       base.x = visW * 0.21
       base.y = visH * 0.02
       base.s = Math.min(visH * 0.86, visW * 0.5) / 5.4
@@ -345,6 +364,17 @@ onMounted(async () => {
     renderer.render(scene, camera)
   }
 
+  // State energy: idle = calm, thinking = agitated + fast, answering = warm, steady pulse
+  const STATE = {
+    idle: { amp: 0.27, speed: 1 },
+    thinking: { amp: 0.5, speed: 2.6 },
+    answering: { amp: 0.36, speed: 1.5 },
+  } as const
+  let amp: number = STATE[props.state].amp
+  let speed: number = STATE[props.state].speed
+  let simT = 0
+  coreUniforms.uAmp.value = amp
+
   function frame() {
     raf = requestAnimationFrame(frame)
     const dt = Math.min(clock.getDelta(), 0.05)
@@ -356,11 +386,17 @@ onMounted(async () => {
     ringUniforms.uReveal.value = Math.max(0, (ease - 0.25) / 0.75)
     pathMat.opacity = 0.09 * ringUniforms.uReveal.value
 
+    const target = STATE[props.state]
+    amp += (target.amp - amp) * Math.min(dt * 3, 1)
+    speed += (target.speed - speed) * Math.min(dt * 3, 1)
+    coreUniforms.uAmp.value = amp
+    simT += dt * speed
+
     pointer.x += (pointer.tx - pointer.x) * 0.045
     pointer.y += (pointer.ty - pointer.y) * 0.045
 
-    coreUniforms.uTime.value = t
-    ringUniforms.uTime.value = t
+    coreUniforms.uTime.value = simT
+    ringUniforms.uTime.value = simT
     tmp.set(pointer.x, -pointer.y, 0.9).normalize()
     coreUniforms.uPointer.value.copy(tmp)
 
@@ -398,19 +434,34 @@ onMounted(async () => {
   const ro = new ResizeObserver(layout)
   ro.observe(host)
 
-  const onLost = (e: Event) => { e.preventDefault(); stop() }
+  const onLost = (e: Event) => {
+    e.preventDefault()
+    stop()
+    markWebGLLost()
+    emit('unsupported')
+  }
   cv.addEventListener('webglcontextlost', onLost)
   document.addEventListener('visibilitychange', onVisibility)
-  window.addEventListener('scroll', onScroll, { passive: true })
-  if (!isMobile) window.addEventListener('pointermove', onPointer, { passive: true })
+  if (!mini) {
+    window.addEventListener('scroll', onScroll, { passive: true })
+    if (!isMobile) window.addEventListener('pointermove', onPointer, { passive: true })
+  }
+
+  // Reduced motion has no loop: re-render a still frame when the state changes.
+  const stopStateWatch = watch(() => props.state, (s) => {
+    if (!reduced) return
+    coreUniforms.uAmp.value = STATE[s].amp
+    render()
+  })
 
   layout()
-  onScroll()
+  if (!mini) onScroll()
   if (reduced) render()
   else start()
   emit('ready')
 
   teardown = () => {
+    stopStateWatch()
     stop()
     io.disconnect()
     ro.disconnect()
