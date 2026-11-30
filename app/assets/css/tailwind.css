@@ -27,7 +27,8 @@
 
 /* Cinematic global theme tokens (used by layouts + pages) */
 :root {
-  --cbase: #0b0f1a; /* deep charcoal near-black */
+  --cbase: #0b0f1a;
+  /* deep charcoal near-black */
   --ctext: rgba(226, 232, 240, 0.96);
   --cmuted: rgba(148, 163, 184, 0.92);
 }
@@ -67,7 +68,9 @@ body {
 /* accessibility focus (single source of truth)
    - overridden again later with the same selector, so normalize to one block
 */
-:focus { outline: none; }
+:focus {
+  outline: none;
+}
 
 :focus-visible {
   outline: 3px solid rgba(99, 102, 241, .32);

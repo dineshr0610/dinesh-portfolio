@@ -10,15 +10,23 @@ const reaction = ref<AIReaction>('idle')
 const tiltX = ref(0)
 const tiltY = ref(0)
 
+let ticking = false
+
 function handleMouseMove(e: MouseEvent) {
   if (typeof window === 'undefined') return
   if (window.innerWidth < 768) return
 
-  const cx = window.innerWidth / 2
-  const cy = window.innerHeight / 2
+  if (!ticking) {
+    window.requestAnimationFrame(() => {
+      const cx = window.innerWidth / 2
+      const cy = window.innerHeight / 2
 
-  tiltX.value = Math.max(-8, Math.min(8, (e.clientY - cy) / 60))
-  tiltY.value = Math.max(-8, Math.min(8, (e.clientX - cx) / 60))
+      tiltX.value = Math.max(-8, Math.min(8, (e.clientY - cy) / 60))
+      tiltY.value = Math.max(-8, Math.min(8, (e.clientX - cx) / 60))
+      ticking = false
+    })
+    ticking = true
+  }
 }
 
 function goToAsk() {

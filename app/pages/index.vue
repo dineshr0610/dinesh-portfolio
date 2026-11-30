@@ -379,8 +379,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import HeroScene from '~/components/three/scenes/HeroScene.vue'
+import { computed, defineAsyncComponent } from 'vue'
+const HeroScene = defineAsyncComponent(() => import('~/components/three/scenes/HeroScene.vue'))
 
 const { data: projects } = await useFetch('/api/projects')
 const { data: galleryData } = await useFetch('/api/public/gallery')
