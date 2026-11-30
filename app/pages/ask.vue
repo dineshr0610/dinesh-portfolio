@@ -1,276 +1,186 @@
-<template>
-  <section class="min-h-screen flex flex-col items-center justify-center p-4 bg-[#0b0f1a] relative overflow-hidden">
-
-    <!-- Subtle dark atmospheric orbs — not the light blobs -->
-    <div class="absolute top-0 left-1/4 w-96 h-96 bg-indigo-900/20 rounded-full filter blur-3xl pointer-events-none"></div>
-    <div class="absolute bottom-0 right-1/4 w-80 h-80 bg-violet-900/15 rounded-full filter blur-3xl pointer-events-none"></div>
-
-    <div class="w-full max-w-2xl z-10">
-      <!-- Header -->
-      <div class="text-center mb-10 animate-fade-in-up">
-        <div class="inline-flex items-center justify-center bg-white/[0.04] border border-white/[0.06] p-3 rounded-2xl mb-4">
-          <span class="text-3xl">🤖</span>
-        </div>
-        <h1 class="text-4xl font-black text-slate-100 tracking-tight mb-2">Ask Dinesh's AI</h1>
-        <p class="text-slate-400 text-lg">
-          Trained on his resume, projects, and achievements.
-        </p>
-      </div>
-
-      <!-- Chat Interface -->
-      <div
-        class="bg-white/[0.03] backdrop-blur-xl rounded-3xl border border-white/[0.06] overflow-hidden transition-all duration-500 animate-fade-in-up"
-        :class="{ 'ring-1 ring-indigo-500/20': loading }"
-        style="animation-delay:0.1s"
-      >
-        <div class="p-6 md:p-8">
-          <!-- Answer Area -->
-          <Transition name="fade">
-            <div v-if="answer || loading || error" class="mb-6 p-5 bg-white/[0.03] rounded-2xl border border-white/[0.06]">
-
-              <!-- Loading -->
-              <div v-if="loading" class="flex items-center gap-3 text-indigo-400 font-medium animate-pulse">
-                <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span>Thinking…</span>
-              </div>
-
-              <!-- Error -->
-              <div v-else-if="error" class="text-red-400 flex items-center gap-2 text-sm">
-                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                {{ error }}
-              </div>
-
-              <!-- Answer -->
-              <div v-else class="prose prose-invert prose-sm max-w-none prose-p:leading-relaxed prose-a:text-indigo-400 text-slate-300">
-                <div class="not-prose mb-4 flex flex-wrap items-center gap-3">
-                  <button
-                    v-if="answer"
-                    @click="speak(answer)"
-                    type="button"
-                    class="text-sm text-indigo-300 hover:text-indigo-200 font-medium transition-colors"
-                  >
-                    🔊 Replay Voice
-                  </button>
-                  <button
-                    v-if="isSpeaking"
-                    @click="stopSpeaking"
-                    type="button"
-                    class="text-sm text-red-300 hover:text-red-200 font-medium transition-colors"
-                  >
-                    ⏹ Stop Voice
-                  </button>
-                </div>
-                <div v-html="renderedAnswer"></div>
-                <RelatedItems :items="related" />
-              </div>
-            </div>
-          </Transition>
-
-          <div class="flex items-center gap-2 mb-4 text-sm text-slate-400">
-            <input
-              id="voice-toggle"
-              v-model="voiceEnabled"
-              type="checkbox"
-              class="accent-indigo-500"
-            />
-            <label for="voice-toggle">
-              Enable voice response
-            </label>
-          </div>
-
-          <!-- Input -->
-          <div class="relative">
-            <textarea
-              v-model="q"
-              :disabled="loading || needsEmail"
-              @keydown.enter.prevent="askQuestion"
-              rows="3"
-              class="w-full bg-white/[0.04] border border-white/[0.08] rounded-xl p-4 text-slate-100 placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/40 focus:outline-none transition-all resize-none"
-              placeholder="Ask me anything… (e.g. 'What tech stack do you use?')"
-            ></textarea>
-
-            <div class="absolute bottom-3 right-3">
-              <button
-                @click="askQuestion"
-                :disabled="!q.trim() || loading || needsEmail"
-                class="bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Email Fallback -->
-          <Transition name="slide-up">
-            <div v-if="needsEmail" class="mt-5 bg-indigo-500/[0.08] p-5 rounded-xl border border-indigo-500/20">
-              <p class="text-slate-200 font-medium mb-2 flex items-center gap-2">
-                <span class="text-xl">🤔</span>
-                I don't have enough info to answer that safely.
-              </p>
-              <p class="text-slate-400 text-sm mb-4">
-                Leave your email, and Dinesh will answer you personally.
-              </p>
-
-              <div class="flex gap-2">
-                <input
-                  v-model="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  class="flex-1 bg-white/[0.04] border border-white/[0.08] rounded-xl px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:ring-2 focus:ring-indigo-500/50 focus:outline-none transition-all"
-                  @keydown.enter="submitEmail"
-                />
-                <button
-                  @click="submitEmail"
-                  :disabled="loading"
-                  class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold hover:bg-indigo-700 transition disabled:opacity-50"
-                >
-                  Notify
-                </button>
-              </div>
-            </div>
-          </Transition>
-        </div>
-      </div>
-
-      <div class="text-center mt-6 flex justify-center gap-6">
-        <button @click="clear" v-if="answer || needsEmail" class="text-slate-500 hover:text-slate-300 text-sm font-medium transition-colors">
-          Start Over
-        </button>
-        <NuxtLink to="/" class="text-slate-500 hover:text-slate-300 text-sm font-medium transition-colors">
-          Back to Home
-        </NuxtLink>
-      </div>
-
-    </div>
-  </section>
-</template>
-
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+/**
+ * Chitti: conversation UI for the portfolio's RAG assistant.
+ * API contract unchanged:
+ *   POST /api/ask { question }                                   → { type: 'answer', message, related } | { type: 'need_email', message }
+ *   POST /api/ask { question, email, intent: 'submit_email' }    → { type: 'fallback_saved' }
+ * The thread is client-side presentation only; each question is still a single request.
+ */
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { marked } from 'marked'
 import RelatedItems from '~/components/ai/RelatedItems.vue'
+import { prefersReducedMotion } from '~/plugins/motion'
+
+useHead({ title: 'Chitti — Ask Dinesh’s AI' })
+
+type Msg = {
+  id: number
+  role: 'user' | 'assistant'
+  text: string
+  shown?: string
+  related?: any[]
+  kind?: 'answer' | 'need_email' | 'saved' | 'error'
+}
 
 const { show } = useToast()
+const route = useRoute()
 
 const q = ref('')
 const email = ref('')
-const answer = ref('')
-const related = ref([])
 const loading = ref(false)
-const error = ref('')
 const needsEmail = ref(false)
+const pendingQuestion = ref('')
 const voiceEnabled = ref(false)
-const isSpeaking = ref(false)
+const speakingId = ref<number | null>(null)
+const thread = ref<Msg[]>([])
+const scroller = ref<HTMLElement | null>(null)
+const input = ref<HTMLTextAreaElement | null>(null)
+const step = ref(0)
+let uid = 0
+let stepTimer: ReturnType<typeof setInterval> | null = null
+let revealTimer: ReturnType<typeof setInterval> | null = null
 
-const renderedAnswer = computed(() => answer.value ? marked.parse(answer.value) : '')
+const STEPS = ['Reading your question', 'Searching projects, timeline & achievements', 'Ranking the most relevant sources', 'Writing an answer']
 
-function speak(text: string) {
-  if (typeof window === 'undefined') return
-  if (!window.speechSynthesis) return
+const prompts = [
+  { title: 'What is he building now?', q: 'What is Dinesh currently building?' },
+  { title: 'Tech stack', q: 'Which technologies does Dinesh use most?' },
+  { title: 'VibeSync', q: 'Tell me about the VibeSync project.' },
+  { title: 'Achievements', q: 'What are Dinesh’s most notable achievements?' },
+  { title: 'Education', q: 'Where does Dinesh study and what?' },
+  { title: 'How Chitti works', q: 'How does this AI assistant work?' },
+]
 
+const empty = computed(() => thread.value.length === 0)
+
+function render(text: string) {
+  return text ? String(marked.parse(text)) : ''
+}
+
+function scrollToEnd() {
+  nextTick(() => {
+    const last = scroller.value?.lastElementChild as HTMLElement | null
+    last?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'end' })
+  })
+}
+
+function push(m: Omit<Msg, 'id'>) {
+  const msg = { ...m, id: ++uid } as Msg
+  thread.value.push(msg)
+  scrollToEnd()
+  return thread.value[thread.value.length - 1]!
+}
+
+/** Presentational word-by-word reveal of a completed answer. */
+function reveal(msg: Msg) {
+  if (prefersReducedMotion()) { msg.shown = msg.text; return }
+  const words = msg.text.split(/(\s+)/)
+  let i = 0
+  msg.shown = ''
+  if (revealTimer) clearInterval(revealTimer)
+  revealTimer = setInterval(() => {
+    i = Math.min(i + 3, words.length)
+    msg.shown = words.slice(0, i).join('')
+    if (i >= words.length) {
+      clearInterval(revealTimer!)
+      revealTimer = null
+      msg.shown = msg.text
+    }
+  }, 28)
+}
+
+function startSteps() {
+  step.value = 0
+  stepTimer = setInterval(() => { step.value = Math.min(step.value + 1, STEPS.length - 1) }, 1100)
+}
+function stopSteps() {
+  if (stepTimer) clearInterval(stepTimer)
+  stepTimer = null
+}
+
+// ── Voice (unchanged behaviour, per message) ──────────────────────────────
+function speak(text: string, id: number) {
+  if (typeof window === 'undefined' || !window.speechSynthesis) return
   window.speechSynthesis.cancel()
-
   const utterance = new SpeechSynthesisUtterance(text)
-
   utterance.lang = 'en-US'
   utterance.rate = 1
   utterance.pitch = 1
   utterance.volume = 1
-
   const voices = window.speechSynthesis.getVoices()
-  const voice =
-    voices.find(v => v.lang.includes('en') && v.name.includes('Google')) ||
-    voices.find(v => v.lang.includes('en'))
-
+  const voice = voices.find(v => v.lang.includes('en') && v.name.includes('Google')) || voices.find(v => v.lang.includes('en'))
   if (voice) utterance.voice = voice
-
-  utterance.onstart = () => {
-    isSpeaking.value = true
-  }
-  utterance.onend = () => {
-    isSpeaking.value = false
-  }
-  utterance.onerror = () => {
-    isSpeaking.value = false
-  }
-
+  utterance.onstart = () => { speakingId.value = id }
+  utterance.onend = () => { speakingId.value = null }
+  utterance.onerror = () => { speakingId.value = null }
   window.speechSynthesis.speak(utterance)
 }
 
 function stopSpeaking() {
-  if (typeof window === 'undefined') return
-
+  if (typeof window === 'undefined' || !window.speechSynthesis) return
   window.speechSynthesis.cancel()
-  isSpeaking.value = false
+  speakingId.value = null
 }
 
-async function askQuestion() {
-  if (!q.value.trim() || loading.value) return
+// ── Ask ───────────────────────────────────────────────────────────────────
+async function askQuestion(preset?: string) {
+  const question = (preset ?? q.value).trim()
+  if (!question || loading.value) return
 
-  loading.value = true
-  error.value = ''
-  answer.value = ''
-  related.value = []
+  push({ role: 'user', text: question })
+  q.value = ''
+  autoGrow()
   needsEmail.value = false
+  pendingQuestion.value = question
+  loading.value = true
+  startSteps()
 
   try {
-    const res: any = await $fetch('/api/ask', {
-      method: 'POST',
-      body: { question: q.value }
-    })
+    const res: any = await $fetch('/api/ask', { method: 'POST', body: { question } })
 
     if (res.type === 'need_email') {
       needsEmail.value = true
-      answer.value = res.message
+      const m = push({ role: 'assistant', text: res.message, kind: 'need_email' })
+      reveal(m)
       return
     }
 
     if (res.type === 'answer') {
-      answer.value = res.message
-      related.value = res.related || []
-
-      if (voiceEnabled.value) {
-        speak(res.message)
-      }
+      const m = push({ role: 'assistant', text: res.message, related: res.related || [], kind: 'answer' })
+      reveal(m)
+      if (voiceEnabled.value) speak(res.message, m.id)
     }
-  } catch (e) {
+  } catch {
     const msg = 'My brain is currently offline. Please try again later.'
-    error.value = msg
+    push({ role: 'assistant', text: msg, shown: msg, kind: 'error' })
     show('error', msg)
   } finally {
     loading.value = false
+    stopSteps()
+    scrollToEnd()
+    nextTick(() => input.value?.focus())
   }
 }
 
 async function submitEmail() {
-  if (!email.value.trim()) return
-
+  if (!email.value.trim() || loading.value) return
   loading.value = true
-  error.value = ''
 
   try {
     const res: any = await $fetch('/api/ask', {
       method: 'POST',
-      body: {
-        question: q.value,
-        email: email.value,
-        intent: 'submit_email'
-      }
+      body: { question: pendingQuestion.value, email: email.value, intent: 'submit_email' },
     })
-
     if (res.type === 'fallback_saved') {
-      answer.value = "Thanks! I've sent your question to Dinesh. He'll get back to you soon."
+      const text = "Thanks! I've sent your question to Dinesh. He'll get back to you soon."
+      push({ role: 'assistant', text, shown: text, kind: 'saved' })
       show('success', 'Question shared with Dinesh successfully.')
       needsEmail.value = false
       email.value = ''
-      q.value = ''
     }
-  } catch (e) {
+  } catch {
     const msg = 'Failed to send email.'
-    error.value = msg
+    push({ role: 'assistant', text: msg, shown: msg, kind: 'error' })
     show('error', msg)
   } finally {
     loading.value = false
@@ -279,28 +189,208 @@ async function submitEmail() {
 
 function clear() {
   stopSpeaking()
-
+  thread.value = []
   q.value = ''
   email.value = ''
-  answer.value = ''
-  related.value = []
-  error.value = ''
   needsEmail.value = false
+  pendingQuestion.value = ''
+  nextTick(() => input.value?.focus())
 }
+
+function onEnter(e: KeyboardEvent) {
+  if (e.shiftKey || e.isComposing) return
+  e.preventDefault()
+  askQuestion()
+}
+
+function autoGrow() {
+  nextTick(() => {
+    const el = input.value
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 180)}px`
+  })
+}
+
+onMounted(() => {
+  const initial = typeof route.query.q === 'string' ? route.query.q.trim() : ''
+  if (initial) askQuestion(initial)
+  else input.value?.focus({ preventScroll: true })
+})
+
+onBeforeUnmount(() => {
+  stopSteps()
+  if (revealTimer) clearInterval(revealTimer)
+  stopSpeaking()
+})
 </script>
 
+<template>
+  <div class="relative min-h-[100svh] pt-[var(--header-h)]">
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-[60vh] bg-[radial-gradient(50%_60%_at_50%_0%,rgba(91,95,239,0.16),transparent_70%)]" aria-hidden="true" />
+
+    <div class="shell relative grid gap-10 lg:grid-cols-12">
+      <!-- ═══ Sidebar ═══ -->
+      <aside class="hidden pt-14 lg:col-span-3 lg:block">
+        <div class="sticky top-[calc(var(--header-h)+2rem)] space-y-10">
+          <div>
+            <div class="flex items-center gap-3">
+              <span class="relative grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-ion-deep to-ion">
+                <span class="h-3 w-3 rounded-full bg-bone shadow-[0_0_14px_rgba(236,232,225,0.9)]" />
+              </span>
+              <div>
+                <p class="font-display text-lg text-bone">Chitti</p>
+                <p class="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-signal">
+                  <span class="h-1.5 w-1.5 rounded-full bg-signal" /> Online
+                </p>
+              </div>
+            </div>
+            <p class="mt-5 text-sm leading-relaxed text-bone-dim">
+              A retrieval-augmented assistant grounded in Dinesh’s real projects, timeline and achievements.
+              When it isn’t sure, it says so and forwards your question to him.
+            </p>
+          </div>
+
+          <dl class="space-y-4 border-t border-line pt-6 font-mono text-[11px] uppercase tracking-[0.12em]">
+            <div class="flex justify-between"><dt class="text-bone-faint">Retrieval</dt><dd class="text-bone-dim">Hybrid · pgvector</dd></div>
+            <div class="flex justify-between"><dt class="text-bone-faint">Sources</dt><dd class="text-bone-dim">Portfolio CMS</dd></div>
+            <div class="flex justify-between"><dt class="text-bone-faint">Fallback</dt><dd class="text-bone-dim">Human (email)</dd></div>
+          </dl>
+
+          <label class="flex cursor-pointer items-center justify-between border-t border-line pt-6 text-sm text-bone-dim">
+            Read answers aloud
+            <span class="relative inline-flex">
+              <input v-model="voiceEnabled" type="checkbox" class="peer sr-only">
+              <span class="h-6 w-11 rounded-full border border-line-strong bg-ink-2 transition-colors peer-checked:border-ion/60 peer-checked:bg-ion-deep peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ion" />
+              <span class="absolute left-1 top-1 h-4 w-4 rounded-full bg-bone transition-transform duration-250 peer-checked:translate-x-5" />
+            </span>
+          </label>
+
+          <button v-if="!empty" type="button" class="link-u text-sm text-bone-dim hover:text-bone" @click="clear">Start a new conversation</button>
+        </div>
+      </aside>
+
+      <!-- ═══ Conversation ═══ -->
+      <section class="flex min-h-[calc(100svh-var(--header-h))] flex-col lg:col-span-9 xl:col-span-8" aria-label="Conversation with Chitti">
+        <!-- Empty state -->
+        <div v-if="empty" class="flex flex-1 flex-col justify-center py-14">
+          <p class="eyebrow-index mb-6">Chitti · portfolio assistant</p>
+          <h1 class="display text-display-md text-balance">
+            Ask me anything about <span class="serif-em text-ion">Dinesh.</span>
+          </h1>
+          <p class="lede mt-6">Projects, skills, education, achievements, or how this assistant itself was built.</p>
+
+          <div class="mt-12 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <button
+              v-for="(p, i) in prompts"
+              :key="p.title"
+              type="button"
+              class="group rounded-card border border-line bg-ink-1/70 p-5 text-left transition-[border-color,background-color,transform] duration-400 ease-out-expo hover:-translate-y-0.5 hover:border-ion/40 hover:bg-ink-1"
+              v-reveal="{ delay: 0.05 * i }"
+              @click="askQuestion(p.q)"
+            >
+              <span class="font-mono text-[11px] uppercase tracking-[0.12em] text-bone-faint">{{ p.title }}</span>
+              <span class="mt-3 block text-bone">{{ p.q }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Thread -->
+        <ol v-else ref="scroller" class="flex-1 space-y-10 py-12" aria-live="polite">
+          <li v-for="m in thread" :key="m.id" class="msg">
+            <!-- user -->
+            <div v-if="m.role === 'user'" class="flex justify-end">
+              <p class="max-w-[85%] rounded-[22px] rounded-br-md bg-ink-2 px-5 py-3.5 text-bone">{{ m.text }}</p>
+            </div>
+
+            <!-- assistant -->
+            <div v-else class="flex gap-4">
+              <span class="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-ion-deep to-ion" aria-hidden="true">
+                <span class="h-2.5 w-2.5 rounded-full bg-bone" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <div
+                  class="rich text-[1.0625rem]"
+                  :class="m.kind === 'error' && 'text-[#FF9B9B]'"
+                  v-html="render(m.shown ?? m.text)"
+                />
+
+                <div v-if="m.kind === 'answer' && m.shown === m.text" class="mt-4 flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.12em] text-bone-faint">
+                  <button v-if="speakingId !== m.id" type="button" class="hover:text-bone" @click="speak(m.text, m.id)">▷ Listen</button>
+                  <button v-else type="button" class="text-ion hover:text-bone" @click="stopSpeaking">■ Stop</button>
+                </div>
+
+                <RelatedItems v-if="m.related?.length && m.shown === m.text" :items="m.related" />
+              </div>
+            </div>
+          </li>
+
+          <!-- thinking -->
+          <li v-if="loading" class="flex gap-4">
+            <span class="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-ion/40" aria-hidden="true">
+              <span class="h-2.5 w-2.5 rounded-full bg-ion motion-safe:animate-ping" />
+            </span>
+            <ul class="space-y-2 pt-1.5 font-mono text-xs" aria-label="Chitti is thinking">
+              <li v-for="(s, i) in STEPS" v-show="i <= step" :key="s" class="flex items-center gap-2" :class="i < step ? 'text-bone-faint' : 'text-bone'">
+                <span aria-hidden="true">{{ i < step ? '✓' : '›' }}</span>{{ s }}<span v-if="i === step" class="dots" aria-hidden="true" />
+              </li>
+            </ul>
+          </li>
+
+          <!-- email fallback -->
+          <li v-if="needsEmail && !loading" class="ml-12 rounded-card border border-ion/30 bg-ion/[0.06] p-5">
+            <p class="text-bone">Leave your email and Dinesh will answer you personally.</p>
+            <form class="mt-4 flex flex-col gap-2 sm:flex-row" @submit.prevent="submitEmail">
+              <label class="sr-only" for="fallback-email">Your email</label>
+              <input id="fallback-email" v-model="email" type="email" required placeholder="you@example.com" class="h-12 flex-1 rounded-full border border-line-strong bg-ink-0 px-5 text-bone placeholder:text-bone-faint focus:border-ion/60 focus:outline-none">
+              <button type="submit" class="btn-primary" :disabled="loading">Notify me</button>
+            </form>
+          </li>
+        </ol>
+
+        <!-- Composer -->
+        <div class="sticky bottom-0 z-raised -mx-[var(--gutter)] bg-gradient-to-t from-ink-0 via-ink-0 to-transparent px-[var(--gutter)] pb-5 pt-8 lg:mx-0 lg:px-0">
+          <form
+            class="flex items-end gap-2 rounded-[26px] border border-line-strong bg-ink-1/90 p-2 pl-5 shadow-float backdrop-blur-xl transition-colors focus-within:border-ion/50"
+            @submit.prevent="askQuestion()"
+          >
+            <label for="chitti-input" class="sr-only">Message Chitti</label>
+            <textarea
+              id="chitti-input"
+              ref="input"
+              v-model="q"
+              rows="1"
+              :disabled="loading"
+              placeholder="Ask about projects, skills, achievements…"
+              class="max-h-[180px] min-h-[44px] flex-1 resize-none bg-transparent py-3 text-bone placeholder:text-bone-faint focus:outline-none disabled:opacity-60"
+              @keydown.enter="onEnter"
+              @input="autoGrow"
+            />
+            <button
+              type="submit"
+              :disabled="!q.trim() || loading"
+              class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-bone text-ink-0 transition-[transform,opacity] duration-250 hover:scale-105 disabled:scale-100 disabled:opacity-30"
+              aria-label="Send"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </form>
+          <div class="mt-3 flex items-center justify-between px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-bone-faint">
+            <span>Enter to send · Shift + Enter for a new line</span>
+            <span class="flex items-center gap-4 lg:hidden">
+              <label class="flex items-center gap-1.5"><input v-model="voiceEnabled" type="checkbox" class="accent-ion"> Voice</label>
+              <button v-if="!empty" type="button" class="hover:text-bone" @click="clear">New chat</button>
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>
+
 <style scoped>
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out both;
-}
-
-.fade-enter-active, .fade-leave-active { transition: opacity 0.4s ease; }
-.fade-enter-from, .fade-leave-to { opacity: 0; }
-
-.slide-up-enter-active, .slide-up-leave-active { transition: all 0.3s ease-out; }
-.slide-up-enter-from, .slide-up-leave-to { opacity: 0; transform: translateY(8px); }
+.msg { animation: msgIn 600ms var(--ease-out) both; }
+@keyframes msgIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.dots::after { content: '…'; display: inline-block; width: 1.2em; animation: dots 1.2s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
+@keyframes dots { from { width: 0; } to { width: 1.2em; } }
 </style>

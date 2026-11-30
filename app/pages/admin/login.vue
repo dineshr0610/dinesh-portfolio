@@ -38,47 +38,47 @@ async function login() {
 </script>
 
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gray-50">
-    <div class="w-full max-w-md bg-white rounded-lg shadow p-6">
-      <h1 class="text-2xl font-semibold mb-2 text-center">
-        Admin Login
-      </h1>
+  <div class="flex min-h-screen items-center justify-center bg-ink-0 px-4">
+    <div class="w-full max-w-sm rounded-panel border border-line bg-ink-1 p-8">
+      <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-bone-faint">Content console</p>
+      <h1 class="mt-3 font-display text-3xl text-bone">Sign in</h1>
+      <p class="mb-8 mt-2 text-sm text-bone-dim">Restricted access</p>
 
-      <p class="text-sm text-gray-500 text-center mb-6">
-        Restricted access
-      </p>
-
-      <form @submit.prevent="login" class="space-y-4">
+      <form @submit.prevent="login" class="space-y-5">
         <div>
-          <label class="block text-sm font-medium mb-1">Email</label>
+          <label for="admin-email" class="mb-2 block text-sm text-bone-dim">Email</label>
           <input
+            id="admin-email"
             v-model="email"
             type="email"
             required
-            class="w-full border rounded px-3 py-2"
+            autocomplete="username"
+            class="h-12 w-full rounded-xl border border-line-strong bg-ink-0 px-4 text-bone placeholder:text-bone-faint focus:border-ion focus:outline-none"
             placeholder="admin@email.com"
           />
         </div>
 
         <div>
-          <label class="block text-sm font-medium mb-1">Password</label>
+          <label for="admin-password" class="mb-2 block text-sm text-bone-dim">Password</label>
           <input
+            id="admin-password"
             v-model="password"
             type="password"
             required
-            class="w-full border rounded px-3 py-2"
+            autocomplete="current-password"
+            class="h-12 w-full rounded-xl border border-line-strong bg-ink-0 px-4 text-bone placeholder:text-bone-faint focus:border-ion focus:outline-none"
             placeholder="••••••••"
           />
         </div>
 
-        <div v-if="error" class="text-red-600 text-sm">
+        <div v-if="error" class="text-sm text-[#FF9B9B]" role="alert">
           {{ error }}
         </div>
 
         <button
           type="submit"
           :disabled="loading"
-          class="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700 disabled:opacity-60"
+          class="btn-primary w-full disabled:opacity-60"
         >
           {{ loading ? 'Signing in…' : 'Sign In' }}
         </button>

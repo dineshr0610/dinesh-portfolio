@@ -1,20 +1,17 @@
-<!-- layouts/default.vue -->
-
 <template>
-  <div class="min-h-screen bg-[#0b0f1a] text-ctext">
+  <div class="relative min-h-screen bg-ink-0 text-bone">
+    <a href="#main" class="skip-link">Skip to content</a>
     <Header />
-    <!-- ✅ FIX: Removed px-4 from <main>.
-         The old px-4 was creating 16px gaps on both sides of every page,
-         including the hero section. Each page now manages its own horizontal
-         padding via its content container (index uses max-w-[1600px] mx-auto px-4 lg:px-8). -->
-    <main>
+    <main id="main" tabindex="-1" class="focus:outline-none">
       <slot />
     </main>
+    <Footer />
+    <AICharacter />
   </div>
-  <AICharacter />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import Header from '~/components/Header.vue'
+import Footer from '~/components/Footer.vue'
 import AICharacter from '~/components/AICharacter.vue'
 </script>

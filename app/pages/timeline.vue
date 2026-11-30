@@ -1,6 +1,10 @@
 <script setup>
 import StoryPlayer from '~/components/StoryPlayer.vue'
+import SplitWords from '~/components/ui/SplitWords.vue'
 import { useCinematicAudio } from '~/composables/useCinematicAudio'
+import { cld, pad2 } from '~/utils/media'
+
+useHead({ title: 'Journey — Dinesh R' })
 
 const { initAudio, playSfx } = useCinematicAudio()
 
@@ -24,26 +28,34 @@ const storyEvents = computed(() => {
 
 const playing = reactive({})
 
-function groupByYear(items) {
-  if (!items) return []
+// Chronological chapters, grouped by year (story order)
+const grouped = computed(() => {
   const map = {}
-  for (const item of items) {
+  for (const item of storyEvents.value) {
     const year = new Date(item.date).getFullYear()
-    if (!map[year]) map[year] = []
-    map[year].push(item)
+    ;(map[year] ||= []).push(item)
   }
-  return Object.entries(map)
-    .sort((a, b) => Number(b[0]) - Number(a[0]))
-}
+  return Object.entries(map).sort((a, b) => Number(a[0]) - Number(b[0]))
+})
 
-const grouped = computed(() => groupByYear(timeline.value))
+const chapterIndex = computed(() => {
+  const idx = {}
+  storyEvents.value.forEach((e, i) => { idx[e.id] = i + 1 })
+  return idx
+})
+
+const collage = computed(() => storyEvents.value.map(e => (e.media && e.media.type === 'image' && e.media.src) || e.image).filter(Boolean).slice(-4))
+const span = computed(() => {
+  const ys = grouped.value.map(([y]) => y)
+  return ys.length ? `${ys[0]} — ${ys[ys.length - 1]}` : ''
+})
 
 function formatDate(d) {
   if (!d) return ''
   try {
     const dt = new Date(d)
     if (isNaN(dt.getTime())) return d
-    return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    return dt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
   } catch {
     return d
   }
@@ -64,29 +76,48 @@ function openStory() {
 </script>
 
 <template>
-<section class="min-h-screen py-16 bg-[#0b0f1a] text-ctext">
-  <div class="container mx-auto px-4 lg:px-8 max-w-4xl">
+  <div class="pt-[calc(var(--header-h)+4rem)] md:pt-[calc(var(--header-h)+7rem)]">
+    <!-- ═══ Header ═══ -->
+    <header class="shell pb-16">
+      <p class="eyebrow-index mb-8">Journey <template v-if="span">· {{ span }}</template></p>
+      <SplitWords
+        tag="h1"
+        intro
+        class="display max-w-5xl text-display-lg text-balance"
+        :segments="[{ text: 'Chapter by', br: true }, { text: 'chapter.', class: 'serif-em text-ion' }]"
+      />
+    </header>
 
-    <!-- Page Header -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 animate-fade-in-up">
-      <div>
-        <div class="inline-block px-3 py-1 bg-white/[0.03] text-slate-400 rounded-full text-sm font-semibold tracking-wide uppercase border border-white/[0.06] mb-4">
-          Journey
-        </div>
-        <h1 class="text-4xl md:text-5xl font-black text-slate-100 leading-tight">Timeline</h1>
-        <p class="mt-2 text-slate-400 text-lg">Life and career, chapter by chapter.</p>
-      </div>
-
+    <!-- ═══ Story launcher ═══ -->
+    <section class="shell pb-[var(--section-y)]">
       <button
+        type="button"
+        class="group relative flex min-h-[340px] w-full flex-col justify-end overflow-hidden rounded-panel border border-line-strong bg-ink-1 p-8 text-left md:min-h-[420px] md:p-12"
+        v-reveal="{ y: 40 }"
         @click="openStory"
-        class="flex items-center gap-2 px-6 py-3 rounded-full bg-indigo-500/[0.10] text-slate-100 border border-indigo-500/20 hover:bg-indigo-500/[0.16] hover:scale-[1.02] transition-all duration-200 font-medium group flex-shrink-0"
       >
-        <span class="text-lg group-hover:animate-pulse">▶</span>
-        <span>Play My Story</span>
-      </button>
-    </div>
+        <div class="absolute inset-0 grid grid-cols-4" aria-hidden="true">
+          <div v-for="(src, i) in collage" :key="i" class="overflow-hidden">
+            <img :src="cld(src, 700)" alt="" loading="lazy" class="h-full w-full scale-110 object-cover opacity-30 blur-[2px] grayscale transition-all duration-[1600ms] ease-out-expo group-hover:scale-100 group-hover:opacity-45 group-hover:blur-0">
+          </div>
+        </div>
+        <div class="absolute inset-0 bg-gradient-to-t from-ink-0 via-ink-0/70 to-ink-0/20" />
+        <div class="absolute inset-x-0 top-0 h-10 bg-ink-0 transition-transform duration-900 ease-out-expo group-hover:-translate-y-full" aria-hidden="true" />
+        <div class="absolute inset-x-0 bottom-0 h-10 bg-ink-0 transition-transform duration-900 ease-out-expo group-hover:translate-y-full" aria-hidden="true" />
 
-    <!-- Story Player -->
+        <div class="relative flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p class="eyebrow mb-4 text-bone-dim">The cinematic cut · {{ storyEvents.length }} scenes · sound on</p>
+            <p class="font-display text-[clamp(2rem,4.5vw,3.75rem)] leading-none text-bone">Play my <span class="serif-em text-ion">story</span></p>
+          </div>
+          <span class="grid h-20 w-20 shrink-0 place-items-center rounded-full bg-bone text-ink-0 transition-transform duration-600 ease-out-expo group-hover:scale-110" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="ml-1 h-7 w-7" fill="currentColor"><path d="M7 4.5v15l13-7.5z" /></svg>
+          </span>
+        </div>
+      </button>
+    </section>
+
+    <!-- Story Player (unchanged component) -->
     <Teleport to="body">
       <Transition name="fade">
         <StoryPlayer
@@ -98,128 +129,90 @@ function openStory() {
       </Transition>
     </Teleport>
 
-    <!-- Content -->
-    <div>
-      <div v-if="pending" class="flex justify-center py-20">
-        <div class="animate-spin rounded-full h-10 w-10 border-4 border-white/[0.08] border-t-indigo-500"></div>
-      </div>
-      <div v-else-if="error" class="text-center py-12 text-red-400 bg-red-900/10 border border-red-500/20 rounded-xl">
-        Failed to load timeline: {{ error }}
-      </div>
+    <!-- ═══ Chapters ═══ -->
+    <section class="shell pb-[var(--section-y)]">
+      <div v-if="pending" class="py-20 text-bone-faint">Loading chapters…</div>
+      <div v-else-if="error" class="py-20 text-bone-dim">The timeline couldn’t be loaded right now.</div>
+      <div v-else-if="grouped.length === 0" class="py-20 text-bone-dim">No chapters yet.</div>
 
-      <div v-else class="space-y-14">
-        <section v-for="[year, items] in grouped" :key="year">
-          <!-- Year heading -->
-          <div class="flex items-center gap-4 mb-8 sticky top-20 z-10">
-            <span class="text-2xl font-black text-slate-100">{{ year }}</span>
-            <div class="flex-1 h-px bg-white/[0.06]"></div>
+      <div v-else class="relative">
+        <!-- spine -->
+        <div class="absolute bottom-0 left-[7px] top-0 w-px bg-gradient-to-b from-ion/40 via-line to-transparent lg:left-[calc(25%+7px)]" aria-hidden="true" />
+
+        <div v-for="[year, items] in grouped" :key="year" class="relative grid gap-6 pb-16 lg:grid-cols-4 lg:gap-0">
+          <div class="pl-8 lg:pl-0 lg:pr-10">
+            <p class="font-display text-[clamp(3rem,6vw,5.5rem)] font-medium leading-none text-bone lg:sticky lg:top-[calc(var(--header-h)+2rem)] lg:text-right">{{ year }}</p>
           </div>
 
-          <div class="space-y-6 pl-5 border-l border-white/[0.08]">
+          <div class="space-y-14 lg:col-span-3">
             <article
               v-for="item in items"
               :key="item.id"
-              class="relative animate-fade-in-up"
-              :aria-labelledby="'tl-'+item.id"
+              class="relative pl-8 lg:pl-16"
+              :aria-labelledby="'tl-' + item.id"
               :data-tl-id="item.id"
+              v-reveal
             >
-              <!-- Timeline dot -->
-              <div class="absolute -left-[25px] top-5 w-3.5 h-3.5 rounded-full bg-indigo-500 ring-4 ring-[#0b0f1a]"></div>
+              <span class="absolute left-0 top-2 grid h-[15px] w-[15px] place-items-center rounded-full border border-ion/60 bg-ink-0" aria-hidden="true">
+                <span class="h-[5px] w-[5px] rounded-full bg-ion" />
+              </span>
 
-              <div class="bg-white/[0.03] rounded-2xl border border-white/[0.06] p-6 hover:bg-white/[0.05] transition-colors">
-                <div class="flex flex-col md:flex-row gap-6">
-                  <!-- Content Side -->
-                  <div class="flex-1 min-w-0">
-                    <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-2 mb-3">
-                      <div>
-                        <strong :id="'tl-'+item.id" class="block text-lg font-bold text-slate-100 leading-tight">{{ item.title }}</strong>
-                        <div v-if="item.subtitle" class="text-sm text-indigo-400 font-medium mt-1">{{ item.subtitle }}</div>
-                      </div>
-                      <div class="text-xs font-bold text-slate-500 uppercase tracking-widest whitespace-nowrap pt-1">
-                        {{ formatDate(item.date) }}
-                      </div>
+              <div class="grid gap-8 xl:grid-cols-[1fr_20rem]">
+                <div>
+                  <p class="font-mono text-xs uppercase tracking-[0.12em] text-bone-faint">
+                    Ch. {{ pad2(chapterIndex[item.id] || 0) }} · {{ formatDate(item.date) }}
+                  </p>
+                  <h2 :id="'tl-' + item.id" class="mt-3 font-display text-[clamp(1.5rem,2.4vw,2.1rem)] leading-tight text-bone text-balance">{{ item.title }}</h2>
+                  <p v-if="item.subtitle" class="mt-2 text-ion">{{ item.subtitle }}</p>
+                  <div v-if="item.description" class="rich mt-5 max-w-prose" v-html="item.description" />
+                  <ul v-if="item.tags && item.tags.length" class="mt-6 flex flex-wrap gap-2">
+                    <li v-for="t in item.tags" :key="t" class="chip">{{ t }}</li>
+                  </ul>
+                </div>
+
+                <!-- Media -->
+                <div v-if="item.media || item.image" class="xl:pt-7">
+                  <template v-if="item.media && item.media.type === 'video'">
+                    <div class="relative aspect-video overflow-hidden rounded-card border border-line bg-ink-2">
+                      <video v-if="playing[item.id]" class="h-full w-full object-contain" controls playsinline :poster="item.media.poster || item.image" preload="metadata">
+                        <source :src="item.media.src" type="video/mp4">
+                      </video>
+                      <template v-else>
+                        <img :src="cld(item.media.poster || item.image, 700)" :alt="item.title + ' poster'" class="h-full w-full object-cover opacity-75" loading="lazy">
+                        <button class="group absolute inset-0 grid place-items-center" :aria-label="`Play video for ${item.title}`" @click="play(item.id)">
+                          <span class="grid h-14 w-14 place-items-center rounded-full bg-bone/90 text-ink-0 transition-transform duration-400 group-hover:scale-110">▶</span>
+                        </button>
+                      </template>
                     </div>
-
-                    <p v-if="item.description" class="text-slate-300 leading-relaxed text-sm" v-html="item.description"></p>
-                  </div>
-
-                  <!-- Media Side -->
-                  <div v-if="item.media || item.image" class="w-full md:w-64 flex-shrink-0">
-                    <!-- VIDEO -->
-                    <template v-if="item.media && item.media.type === 'video'">
-                      <div class="relative rounded-xl overflow-hidden bg-black/60 border border-white/[0.06] aspect-video">
-                        <template v-if="playing[item.id]">
-                          <video
-                            class="w-full h-full object-contain"
-                            controls
-                            :poster="item.media.poster || item.image"
-                            preload="metadata"
-                          >
-                            <source :src="item.media.src" type="video/mp4" />
-                            Your browser does not support the video tag.
-                          </video>
-                        </template>
-                        <template v-else>
-                          <img
-                            :src="item.media.poster || item.image"
-                            :alt="item.title + ' poster'"
-                            class="w-full h-full object-cover opacity-70"
-                            loading="lazy"
-                          />
-                          <button
-                            @click="play(item.id)"
-                            class="absolute inset-0 flex items-center justify-center focus:outline-none group"
-                            :aria-label="`Play video for ${item.title}`"
-                          >
-                            <span class="flex items-center justify-center w-12 h-12 rounded-full bg-white/15 text-white text-xl backdrop-blur-md border border-white/20 group-hover:bg-indigo-600/80 group-hover:border-indigo-500 transition-all shadow-lg">
-                              ▶
-                            </span>
-                          </button>
-                        </template>
-                      </div>
-                    </template>
-
-                    <!-- IMAGE -->
-                    <template v-else>
-                      <div class="rounded-xl overflow-hidden border border-white/[0.06] aspect-video bg-black/30 group cursor-zoom-in">
-                        <img
-                          :src="(item.media && item.media.src) || item.image"
-                          :alt="item.title"
-                          class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          loading="lazy"
-                        />
-                      </div>
-                    </template>
+                  </template>
+                  <div v-else class="group aspect-[4/3] overflow-hidden rounded-card border border-line bg-ink-2">
+                    <img
+                      :src="cld((item.media && item.media.src) || item.image, 700)"
+                      :alt="item.title"
+                      loading="lazy"
+                      class="h-full w-full object-cover grayscale-[40%] transition-[transform,filter] duration-[1200ms] ease-out-expo group-hover:scale-105 group-hover:grayscale-0"
+                    >
                   </div>
                 </div>
               </div>
             </article>
           </div>
-        </section>
+        </div>
 
-        <div v-if="grouped.length === 0" class="text-center text-slate-500 py-20">
-          <div class="text-5xl mb-4">📅</div>
-          <p>No timeline items yet.</p>
+        <div class="relative pl-8 lg:ml-[25%] lg:pl-16">
+          <span class="absolute left-0 top-1.5 h-[15px] w-[15px] rounded-full bg-ion shadow-glow-ion lg:left-0" aria-hidden="true" />
+          <p class="font-display text-2xl text-bone">And the next chapter is being written.</p>
+          <NuxtLink to="/contact" class="link-u mt-3 inline-block text-bone-dim hover:text-bone">Be part of it →</NuxtLink>
         </div>
       </div>
-    </div>
-
+    </section>
   </div>
-</section>
 </template>
 
 <style scoped>
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-in-up {
-  animation: fadeInUp 0.6s ease-out both;
-}
-
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.4s ease;
+  transition: opacity 0.5s var(--ease-out);
 }
 .fade-enter-from,
 .fade-leave-to {

@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
+import SplitWords from '~/components/ui/SplitWords.vue'
 
-// NOTE: Footer is already rendered by layouts/default.vue — removed duplicate import
+useHead({ title: 'Contact — Dinesh R' })
 
 const { show } = useToast()
+
+const EMAIL = 'dinesh2370049@ssn.edu.in'
 
 const name = ref('')
 const email = ref('')
@@ -11,23 +14,38 @@ const message = ref('')
 const company = ref('') // honeypot
 
 const loading = ref(false)
+const sent = ref(false)
+const copied = ref(false)
+const touched = reactive({ name: false, email: false, message: false })
+const errors = reactive<{ name?: string; email?: string; message?: string }>({})
 
-function validate() {
-  if (company.value.trim() !== '') return { ok: false, msg: 'spam' }
-  if (!name.value.trim()) return { ok: false, msg: 'Please enter your name.' }
-  const e = email.value.trim(); if (!e) return { ok: false, msg: 'Please enter your email.' }
-  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!re.test(e)) return { ok: false, msg: 'Please enter a valid email.' }
-  if (!message.value.trim()) return { ok: false, msg: 'Please write a message.' }
-  if (message.value.trim().length < 10) return { ok: false, msg: 'Message too short.' }
-  return { ok: true }
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// Same rules as before, reported per field.
+function validateField(field: 'name' | 'email' | 'message') {
+  if (field === 'name') errors.name = name.value.trim() ? undefined : 'Please enter your name.'
+  if (field === 'email') {
+    const e = email.value.trim()
+    errors.email = !e ? 'Please enter your email.' : !EMAIL_RE.test(e) ? 'Please enter a valid email.' : undefined
+  }
+  if (field === 'message') {
+    const m = message.value.trim()
+    errors.message = !m ? 'Please write a message.' : m.length < 10 ? 'Message too short (10 characters minimum).' : undefined
+  }
+  return !errors[field]
+}
+
+function blur(field: 'name' | 'email' | 'message') {
+  touched[field] = true
+  validateField(field)
 }
 
 async function handleSubmit() {
-  const v = validate()
-  if (!v.ok) {
-    if (v.msg === 'spam') return
-    show('error', v.msg as string)
+  if (company.value.trim() !== '') return // spam
+  touched.name = touched.email = touched.message = true
+  const ok = [validateField('name'), validateField('email'), validateField('message')].every(Boolean)
+  if (!ok) {
+    show('error', errors.name || errors.email || errors.message || 'Please check the form.')
     return
   }
 
@@ -54,92 +72,164 @@ async function handleSubmit() {
   email.value = ''
   message.value = ''
   company.value = ''
+  touched.name = touched.email = touched.message = false
 
   show('success', 'Message sent. Thank you!')
+  sent.value = true
   loading.value = false
+}
+
+async function copyEmail() {
+  try {
+    await navigator.clipboard.writeText(EMAIL)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 1800)
+  } catch {
+    window.location.href = `mailto:${EMAIL}`
+  }
 }
 </script>
 
 <template>
-  <section class="min-h-screen py-16 bg-[#0b0f1a]">
-    <div class="container mx-auto px-4 lg:px-8 max-w-2xl">
-
-      <!-- Page Header -->
-      <div class="mb-12 animate-fade-in-up">
-        <div class="inline-block px-3 py-1 bg-white/[0.03] text-slate-400 rounded-full text-sm font-semibold tracking-wide uppercase border border-white/[0.06] mb-4">
-          Get In Touch
-        </div>
-        <h1 class="text-4xl md:text-5xl font-black text-slate-100 leading-tight">Contact Me</h1>
-        <p class="mt-3 text-slate-400 text-lg leading-relaxed">
-          Have a question or want to work together? Send me a message and I'll get back to you shortly.
+  <div class="pt-[calc(var(--header-h)+4rem)] md:pt-[calc(var(--header-h)+7rem)]">
+    <section class="shell grid gap-16 pb-[var(--section-y)] lg:grid-cols-12 lg:gap-10">
+      <!-- ═══ Left ═══ -->
+      <div class="lg:col-span-6">
+        <p class="eyebrow-index mb-8">Contact</p>
+        <SplitWords
+          tag="h1"
+          intro
+          class="display text-display-lg text-balance"
+          :segments="[{ text: 'Say', }, { text: 'hello.', class: 'serif-em text-ion' }]"
+        />
+        <p class="lede mt-8">
+          Internships, collaborations, a project you’d like a second pair of eyes on, or just a good question.
+          I read everything and reply within a couple of days.
         </p>
-      </div>
 
-      <!-- Form Card -->
-      <div class="bg-white/[0.03] rounded-2xl border border-white/[0.06] p-8">
-        <form @submit.prevent="handleSubmit" class="space-y-5">
-
-          <label class="block">
-            <span class="text-sm font-medium text-slate-300">Name</span>
-            <input
-              v-model="name"
-              type="text"
-              class="mt-1.5 block w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
-              placeholder="Your name"
-            />
-          </label>
-
-          <label class="block">
-            <span class="text-sm font-medium text-slate-300">Email</span>
-            <input
-              v-model="email"
-              type="email"
-              class="mt-1.5 block w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all"
-              placeholder="you@example.com"
-            />
-          </label>
-
-          <!-- honeypot: visually hidden -->
-          <label style="display:none">
-            <span>Company (leave empty)</span>
-            <input v-model="company" type="text" autocomplete="off" tabindex="-1" />
-          </label>
-
-          <label class="block">
-            <span class="text-sm font-medium text-slate-300">Message</span>
-            <textarea
-              v-model="message"
-              rows="6"
-              class="mt-1.5 block w-full rounded-xl bg-white/[0.04] border border-white/[0.08] px-4 py-3 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500/50 transition-all resize-none"
-              placeholder="Write your message..."
-            />
-          </label>
-
-          <div class="flex items-center gap-4 pt-2">
-            <button
-              :disabled="loading"
-              type="submit"
-              class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 disabled:opacity-60 transition-colors shadow-lg shadow-indigo-900/30"
-            >
-              <svg v-if="loading" class="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" /></svg>
-              <span>{{ loading ? 'Sending…' : 'Send Message' }}</span>
-            </button>
-            <p v-if="!loading" class="text-sm text-slate-500">I'll reply as soon as possible.</p>
+        <div class="mt-14 space-y-8" v-reveal>
+          <div>
+            <p class="eyebrow mb-3 text-bone-faint">Email</p>
+            <div class="flex flex-wrap items-center gap-3">
+              <a :href="`mailto:${EMAIL}`" class="link-u font-display text-[clamp(1.25rem,2.4vw,1.9rem)] text-bone">{{ EMAIL }}</a>
+              <button type="button" class="chip transition-colors hover:border-line-strong hover:text-bone" @click="copyEmail">
+                {{ copied ? '✓ Copied' : 'Copy' }}
+              </button>
+            </div>
           </div>
-
-        </form>
+          <div class="grid grid-cols-2 gap-6 border-t border-line pt-8 sm:grid-cols-3">
+            <div>
+              <p class="eyebrow mb-2 text-bone-faint">Elsewhere</p>
+              <a href="https://www.linkedin.com/in/dineshr0610" target="_blank" rel="noopener" class="link-u block text-bone">LinkedIn ↗</a>
+              <a href="https://github.com/dineshr0610" target="_blank" rel="noopener" class="link-u mt-1 block text-bone">GitHub ↗</a>
+            </div>
+            <div>
+              <p class="eyebrow mb-2 text-bone-faint">Availability</p>
+              <p class="flex items-center gap-2 text-bone"><span class="h-1.5 w-1.5 rounded-full bg-signal" />Open to internships</p>
+            </div>
+            <div>
+              <p class="eyebrow mb-2 text-bone-faint">In a hurry?</p>
+              <NuxtLink to="/ask" class="link-u text-bone">Ask Chitti →</NuxtLink>
+            </div>
+          </div>
+        </div>
       </div>
 
-    </div>
-  </section>
+      <!-- ═══ Form ═══ -->
+      <div class="lg:col-span-6 lg:col-start-7 xl:col-span-5 xl:col-start-8">
+        <div class="rounded-panel border border-line bg-ink-1 p-6 md:p-10" v-reveal="{ y: 40 }">
+          <Transition name="swap" mode="out-in">
+            <div v-if="sent" key="sent" class="flex min-h-[420px] flex-col items-start justify-center">
+              <span class="grid h-14 w-14 place-items-center rounded-full bg-signal/15 text-2xl text-signal" aria-hidden="true">✓</span>
+              <h2 class="display mt-8 text-3xl">Message received.</h2>
+              <p class="mt-3 max-w-sm text-bone-dim">Thank you for writing. You’ll hear back from me soon, usually within two days.</p>
+              <button type="button" class="btn-ghost mt-10" @click="sent = false">Send another</button>
+            </div>
+
+            <form v-else key="form" novalidate class="space-y-7" @submit.prevent="handleSubmit">
+              <div class="field" :class="{ invalid: touched.name && errors.name }">
+                <label for="c-name">Name</label>
+                <input
+                  id="c-name"
+                  v-model="name"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Your name"
+                  :aria-invalid="!!(touched.name && errors.name)"
+                  aria-describedby="c-name-err"
+                  @blur="blur('name')"
+                  @input="touched.name && validateField('name')"
+                >
+                <p id="c-name-err" class="err" role="alert">{{ touched.name ? errors.name : '' }}</p>
+              </div>
+
+              <div class="field" :class="{ invalid: touched.email && errors.email }">
+                <label for="c-email">Email</label>
+                <input
+                  id="c-email"
+                  v-model="email"
+                  type="email"
+                  autocomplete="email"
+                  inputmode="email"
+                  placeholder="you@example.com"
+                  :aria-invalid="!!(touched.email && errors.email)"
+                  aria-describedby="c-email-err"
+                  @blur="blur('email')"
+                  @input="touched.email && validateField('email')"
+                >
+                <p id="c-email-err" class="err" role="alert">{{ touched.email ? errors.email : '' }}</p>
+              </div>
+
+              <!-- honeypot: hidden from people and assistive tech -->
+              <div class="hidden" aria-hidden="true">
+                <label>Company (leave empty)<input v-model="company" type="text" autocomplete="off" tabindex="-1"></label>
+              </div>
+
+              <div class="field" :class="{ invalid: touched.message && errors.message }">
+                <label for="c-msg" class="flex justify-between">
+                  <span>Message</span>
+                  <span class="font-mono text-[11px] text-bone-faint">{{ message.trim().length }}</span>
+                </label>
+                <textarea
+                  id="c-msg"
+                  v-model="message"
+                  rows="6"
+                  placeholder="Tell me a little about what you have in mind…"
+                  :aria-invalid="!!(touched.message && errors.message)"
+                  aria-describedby="c-msg-err"
+                  @blur="blur('message')"
+                  @input="touched.message && validateField('message')"
+                />
+                <p id="c-msg-err" class="err" role="alert">{{ touched.message ? errors.message : '' }}</p>
+              </div>
+
+              <button :disabled="loading" type="submit" class="btn-primary w-full justify-between disabled:opacity-60">
+                <span>{{ loading ? 'Sending…' : 'Send message' }}</span>
+                <svg v-if="loading" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".25" stroke-width="3" /><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" /></svg>
+                <span v-else class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+            </form>
+          </Transition>
+        </div>
+      </div>
+    </section>
+  </div>
 </template>
 
 <style scoped>
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
+.field label { @apply mb-2.5 block text-sm text-bone-dim; }
+.field input,
+.field textarea {
+  @apply block w-full resize-none border-0 border-b border-line-strong bg-transparent px-0 py-3 text-lg text-bone placeholder:text-bone-faint/70
+         transition-colors duration-250 focus:border-ion focus:outline-none focus:ring-0;
 }
-.animate-fade-in-up {
-  animation: fadeInUp 0.7s ease-out both;
-}
+.field input:focus-visible,
+.field textarea:focus-visible { outline: none; box-shadow: 0 1px 0 0 var(--ion); }
+.field.invalid input,
+.field.invalid textarea { border-color: #FF8A8A; }
+.err { @apply mt-2 min-h-[1.25rem] text-sm text-[#FF9B9B]; }
+
+.swap-enter-active, .swap-leave-active { transition: opacity 400ms var(--ease-out), transform 400ms var(--ease-out); }
+.swap-enter-from { opacity: 0; transform: translateY(12px); }
+.swap-leave-to { opacity: 0; transform: translateY(-8px); }
 </style>

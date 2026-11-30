@@ -1,4 +1,4 @@
-<!-- app/layouts/admin.vue -->
+<!-- app/layouts/admin.vue: visual shell only; auth lives in middleware/admin.ts (unchanged) -->
 <script setup>
 import { ref } from 'vue'
 import { Bars3Icon, XMarkIcon } from '@heroicons/vue/24/solid'
@@ -11,54 +11,61 @@ watch(() => route.path, () => {
   isSidebarOpen.value = false
 })
 
+const groups = [
+  { label: 'AI', links: [
+    { to: '/admin/ai/reindex', label: 'Reindex knowledge' },
+    { to: '/admin/ai-knowledge', label: 'AI knowledge' },
+    { to: '/admin/questions', label: 'Visitor questions' },
+  ] },
+  { label: 'Content', links: [
+    { to: '/admin/projects', label: 'Projects' },
+    { to: '/admin/achievements', label: 'Achievements' },
+    { to: '/admin/timeline', label: 'Timeline' },
+    { to: '/admin/gallery', label: 'Gallery' },
+    { to: '/admin/social-highlights', label: 'Social highlights' },
+  ] },
+]
 </script>
 
 <template>
-  <div class="min-h-screen flex bg-gray-50 relative">
-    
-    <!-- Mobile Header -->
-    <div class="md:hidden fixed top-0 w-full bg-white border-b z-20 px-4 py-3 flex items-center justify-between shadow-sm">
-      <span class="font-bold text-gray-900">Admin Panel</span>
-      <button @click="isSidebarOpen = !isSidebarOpen" class="text-gray-600 hover:text-gray-900 p-1 rounded-md hover:bg-gray-100">
+  <div class="relative flex min-h-screen bg-[#F4F2EE] text-[#16181F]">
+    <!-- Mobile bar -->
+    <div class="fixed top-0 z-20 flex w-full items-center justify-between border-b border-black/10 bg-ink-0 px-4 py-3 text-bone md:hidden">
+      <NuxtLink to="/admin" class="font-display text-lg">Console</NuxtLink>
+      <button class="rounded-md p-1 text-bone-dim hover:text-bone" aria-label="Toggle sidebar" @click="isSidebarOpen = !isSidebarOpen">
         <Bars3Icon v-if="!isSidebarOpen" class="h-6 w-6" />
         <XMarkIcon v-else class="h-6 w-6" />
       </button>
     </div>
 
-    <!-- Mobile Overlay -->
-    <div 
-      v-if="isSidebarOpen" 
-      @click="isSidebarOpen = false"
-      class="fixed inset-0 bg-black/50 z-20 md:hidden backdrop-blur-sm transition-opacity"
-    ></div>
+    <!-- Mobile overlay -->
+    <div v-if="isSidebarOpen" class="fixed inset-0 z-20 bg-black/50 backdrop-blur-sm md:hidden" @click="isSidebarOpen = false" />
 
     <!-- Sidebar -->
-    <aside 
-      class="w-64 bg-white border-r fixed h-full overflow-y-auto z-30 transition-transform duration-300 ease-in-out md:translate-x-0"
+    <aside
+      class="fixed z-30 flex h-full w-64 flex-col overflow-y-auto bg-ink-0 text-bone transition-transform duration-300 ease-out-expo md:translate-x-0"
       :class="isSidebarOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'"
     >
-      <div class="p-6">
-        <h2 class="text-2xl font-bold text-indigo-700 hidden md:block">Admin</h2>
-        
-        <nav class="mt-6 space-y-1">
-          <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 mt-4">AI Controls</div>
-          <NuxtLink to="/admin/ai/reindex" class="nav" active-class="active-nav">Reindex Brain 🧠</NuxtLink>
-          
-          <div class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2 mt-6">Content</div>
-          <NuxtLink to="/admin/ai-knowledge" class="nav" active-class="active-nav">AI Knowledge</NuxtLink>
-          <NuxtLink to="/admin/questions" class="nav" active-class="active-nav">AI Questions</NuxtLink>
+      <div class="px-6 pb-6 pt-7">
+        <NuxtLink to="/admin" class="hidden md:block">
+          <span class="font-display text-xl">Dinesh R</span>
+          <span class="mt-1 block font-mono text-[11px] uppercase tracking-[0.14em] text-bone-faint">Content console</span>
+        </NuxtLink>
 
-          <NuxtLink to="/admin/social-highlights" class="nav" active-class="active-nav">Social Highlights</NuxtLink>
-          <NuxtLink to="/admin/timeline" class="nav" active-class="active-nav">Timeline</NuxtLink>
-          <NuxtLink to="/admin/achievements" class="nav" active-class="active-nav">Achievements</NuxtLink>
-          <NuxtLink to="/admin/gallery" class="nav" active-class="active-nav">Gallery</NuxtLink>
-          <NuxtLink to="/admin/projects" class="nav" active-class="active-nav">Projects</NuxtLink>
+        <nav class="mt-16 space-y-8 md:mt-10">
+          <div v-for="g in groups" :key="g.label">
+            <p class="mb-2 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-bone-faint">{{ g.label }}</p>
+            <NuxtLink v-for="l in g.links" :key="l.to" :to="l.to" class="nav" active-class="active-nav">{{ l.label }}</NuxtLink>
+          </div>
         </nav>
+      </div>
+      <div class="mt-auto border-t border-line px-6 py-5">
+        <NuxtLink to="/" class="text-sm text-bone-dim hover:text-bone">← View site</NuxtLink>
       </div>
     </aside>
 
     <!-- Main content -->
-    <main class="flex-1 p-4 md:p-8 md:ml-64 mt-14 md:mt-0 transition-all duration-300">
+    <main class="mt-14 flex-1 p-4 transition-all duration-300 md:ml-64 md:mt-0 md:p-10">
       <slot />
     </main>
   </div>
@@ -68,23 +75,20 @@ watch(() => route.path, () => {
 .nav {
   display: flex;
   align-items: center;
-  padding: 10px 14px;
-  border-radius: 8px;
-  color: #4b5563;
-  margin-bottom: 2px;
-  font-size: 0.95rem;
-  transition: all 0.2s ease;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: var(--bone-dim);
+  font-size: 0.9rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
   text-decoration: none;
 }
 .nav:hover {
-  background: #f3f4f6;
-  color: #111827;
+  background: rgba(236, 232, 225, 0.05);
+  color: var(--bone);
 }
 .active-nav {
-  background: #eef2ff;
-  color: #4f46e5;
-  font-weight: 600;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  background: rgba(142, 148, 255, 0.12);
+  color: var(--bone);
+  box-shadow: inset 2px 0 0 var(--ion);
 }
 </style>
-

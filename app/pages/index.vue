@@ -1,430 +1,449 @@
+<script setup lang="ts">
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import SplitWords from '~/components/ui/SplitWords.vue'
+import ScrubText from '~/components/ui/ScrubText.vue'
+import SocialCarousel from '~/components/SocialCarousel.vue'
+import { cld, plain, projectRange, projectAnchor, yearOf, pad2 } from '~/utils/media'
+import { prefersReducedMotion, MOTION } from '~/plugins/motion'
+
+const NeuralCore = defineAsyncComponent(() => import('~/components/three/NeuralCore.vue'))
+
+useHead({ title: 'Dinesh R — Frontend & Applied AI Engineer' })
+
+// Data: same endpoints as before
+const { data: projects } = await useFetch<any[]>('/api/projects')
+const { data: galleryData } = await useFetch<any[]>('/api/public/gallery')
+const { data: timeline } = await useFetch<any[]>('/api/public/timeline')
+const { data: achievements } = await useFetch<any[]>('/api/achievements')
+
+const featured = computed(() => (projects.value || []).filter((p: any) => !p.hidden).slice(0, 3))
+const galleryThumbs = computed(() => (galleryData.value || []).slice(0, 4))
+const journey = computed(() => (timeline.value || []).slice(0, 6))
+const honours = computed(() => (achievements.value || []).slice(0, 5))
+
+const stats = computed(() => [
+  { n: (projects.value || []).length, label: 'Shipped projects' },
+  { n: (achievements.value || []).length, label: 'Recognitions' },
+  { n: (timeline.value || []).length, label: 'Chapters so far' },
+])
+
+const capabilities = [
+  {
+    title: 'Interface engineering',
+    line: 'Component systems, motion and rendering performance, built to feel effortless.',
+    items: ['Vue 3', 'Nuxt', 'TypeScript', 'Tailwind CSS', 'GSAP', 'Three.js / WebGL'],
+  },
+  {
+    title: 'Systems & data',
+    line: 'APIs, schemas and the plumbing that keeps interfaces honest and fast.',
+    items: ['Node.js', 'Express', 'Supabase · Postgres', 'MongoDB', 'REST design', 'Vercel'],
+  },
+  {
+    title: 'Applied AI',
+    line: 'Retrieval systems and recommendations that are useful, grounded, and explainable.',
+    items: ['RAG pipelines', 'Embeddings · pgvector', 'OpenRouter LLMs', 'Hybrid search', 'Collaborative filtering', 'Python'],
+  },
+]
+
+const prompts = [
+  'What is Dinesh building right now?',
+  'Which tech stack does he use most?',
+  'Tell me about VibeSync.',
+  'What has he achieved so far?',
+]
+const draft = ref('')
+function askChitti(q?: string) {
+  const question = (q ?? draft.value).trim()
+  navigateTo(question ? { path: '/ask', query: { q: question } } : '/ask')
+}
+
+function galleryThumb(item: any) {
+  return cld(item.type === 'video' ? (item.poster || item.src) : item.src, 700)
+}
+
+// Hero intro choreography (headline handled by SplitWords)
+const hero = ref<HTMLElement | null>(null)
+const coreReady = ref(false)
+onMounted(async () => {
+  const el = hero.value
+  if (!el) return
+  const items = el.querySelectorAll<HTMLElement>('[data-intro]')
+  if (prefersReducedMotion()) {
+    items.forEach(i => (i.style.opacity = '1'))
+    return
+  }
+  const { default: gsap } = await import('gsap')
+  gsap.fromTo(items, { opacity: 0, y: 18 }, {
+    opacity: 1, y: 0, duration: MOTION.slow, ease: MOTION.ease, stagger: 0.09, delay: 0.55,
+  })
+})
+</script>
+
 <template>
-  <!--
-    ✅ FIX: section is w-full with NO margin/padding here.
-    The layout's <main> no longer adds px-4 (see default.vue fix).
-    HeroScene (absolute inset-0) now perfectly covers this section.
-    The content container inside uses max-w-[1600px] mx-auto px-4 lg:px-8
-    so text/cards still have readable margins — independent of the 3D canvas.
-  -->
-  <section class="relative w-full min-h-[100svh] bg-[#0b0f1a] overflow-hidden">
+  <div>
+    <!-- ═══════════════════════ HERO ═══════════════════════ -->
+    <section
+      ref="hero"
+      class="relative isolate flex min-h-[100svh] flex-col overflow-hidden"
+      aria-labelledby="hero-title"
+    >
+      <!-- atmosphere -->
+      <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+        <div class="absolute inset-0 bg-[radial-gradient(60%_55%_at_70%_45%,rgba(91,95,239,0.16),transparent_70%)]" />
+        <div class="absolute inset-0 bg-[radial-gradient(40%_35%_at_78%_62%,rgba(255,180,107,0.07),transparent_70%)]" />
+        <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-ink-0" />
+      </div>
 
-    <!-- Atmospheric radial gradients (behind 3D canvas) -->
-    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(67,56,202,0.22),transparent_55%),radial-gradient(ellipse_at_center,rgba(37,99,235,0.10),transparent_60%)] pointer-events-none z-0"></div>
+      <ClientOnly>
+        <NeuralCore class="-z-[5] transition-opacity duration-900" :class="coreReady ? 'opacity-100' : 'opacity-0'" @ready="coreReady = true" />
+      </ClientOnly>
 
-    <!-- 3D HeroScene — fills section exactly -->
-    <ClientOnly>
-      <HeroScene />
-    </ClientOnly>
-
-    <!-- Atmospheric orbs -->
-    <div class="absolute top-0 right-0 w-[400px] h-[400px] bg-indigo-900/15 rounded-full filter blur-3xl opacity-50 pointer-events-none z-0"></div>
-    <div class="absolute top-20 left-0 w-[300px] h-[300px] bg-violet-900/10 rounded-full filter blur-3xl opacity-40 pointer-events-none z-0"></div>
-
-    <!-- Content layer — sits above 3D canvas -->
-    <div class="max-w-[1600px] mx-auto px-4 lg:px-8 relative z-10">
-
-      <!-- ═══ HERO ═══ -->
-      <div class="grid md:grid-cols-2 gap-8 md:gap-16 items-center mb-16 md:mb-24">
-
-        <!-- Left: Text + CTA -->
-        <div class="text-center md:text-left pt-24 md:pt-28 lg:pt-32">
-          <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-white/[0.04] backdrop-blur border border-white/[0.08] rounded-full text-xs font-bold tracking-wide uppercase text-indigo-300 mb-6 cursor-default">
-            <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
-            Welcome to my portfolio
-          </div>
-
-          <h1 class="text-4xl md:text-6xl lg:text-7xl font-black leading-tight text-slate-100 mb-6 animate-appear tracking-tight">
-            Hi, I'm <span class="bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-violet-400">Dinesh R</span>
-          </h1>
-
-          <p class="text-lg md:text-xl text-slate-300 max-w-lg leading-relaxed mb-8 mx-auto md:mx-0 font-light">
-            M.Tech CSE Student &amp; Frontend Developer.<br class="hidden md:block">
-            Building functional, beautiful web apps &amp; exploring AI.
+      <div class="shell relative flex flex-1 flex-col justify-end pb-10 pt-[calc(var(--header-h)+2rem)] md:justify-center md:pb-0">
+        <div class="max-w-[52rem] pt-[38vh] md:pt-0">
+          <p class="eyebrow mb-6 flex items-center gap-3" data-intro>
+            <span class="inline-block h-px w-8 bg-bone/30" />
+            Dinesh R — Frontend &amp; Applied AI Engineer
           </p>
 
-          <div class="flex flex-wrap gap-3 justify-center md:justify-start">
-            <NuxtLink
-              to="/about"
-              class="px-7 py-3 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 hover:-translate-y-0.5 transition-all shadow-lg shadow-indigo-900/40"
-            >
-              About Me
-            </NuxtLink>
-            <NuxtLink
-              to="/ask"
-              class="px-7 py-3 rounded-xl bg-white/[0.06] border border-white/[0.10] text-slate-300 font-semibold hover:bg-white/[0.10] hover:text-slate-100 transition-all group"
-            >
-              Ask My AI <span class="group-hover:translate-x-1 inline-block transition-transform">🤖</span>
-            </NuxtLink>
-            <a
-              href="/Dinesh_Resume.pdf"
-              target="_blank"
-              class="px-7 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-slate-400 font-semibold hover:text-slate-200 hover:bg-white/[0.08] transition-all"
-            >
-              Resume
-            </a>
-          </div>
+          <SplitWords
+            id="hero-title"
+            tag="h1"
+            intro
+            :delay="0.15"
+            :stagger="0.08"
+            class="display text-display-lg text-balance"
+            :segments="[
+              { text: 'Interfaces', br: true },
+              { text: 'that' },
+              { text: 'think.', class: 'serif-em text-ion' },
+            ]"
+          />
 
-          <!-- Quick Tags -->
-          <div class="mt-8 flex flex-wrap gap-2 justify-center md:justify-start">
-            <span class="px-3 py-1 bg-white/[0.04] border border-white/[0.06] rounded-lg text-sm font-medium text-slate-400">🌐 Web Dev</span>
-            <span class="px-3 py-1 bg-white/[0.04] border border-white/[0.06] rounded-lg text-sm font-medium text-slate-400">🧠 Applied AI</span>
-            <span class="px-3 py-1 bg-white/[0.04] border border-white/[0.06] rounded-lg text-sm font-medium text-slate-400">🎓 Student</span>
+          <p class="lede mt-8 text-pretty" data-intro>
+            I'm Dinesh, a frontend engineer and M.Tech CSE student at SSN College of Engineering.
+            I build fast, considered web products, and lately the AI that lives inside them.
+          </p>
+
+          <div class="mt-10 flex flex-wrap items-center gap-3" data-intro>
+            <NuxtLink to="/projects" class="btn-primary">
+              See selected work <span class="btn-arrow" aria-hidden="true">→</span>
+            </NuxtLink>
+            <NuxtLink to="/ask" class="btn-ghost">
+              <span class="relative flex h-2 w-2">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-signal opacity-60 motion-reduce:hidden" />
+                <span class="relative inline-flex h-2 w-2 rounded-full bg-signal" />
+              </span>
+              Talk to Chitti
+            </NuxtLink>
           </div>
         </div>
 
-        <!-- Right: Chitti AI label + floating identity card -->
-        <!--
-          On desktop the 3D scene renders its neural dashboard in this right column.
-          We overlay a minimal label so the viewer knows what they're seeing,
-          plus a floating identity card (portrait + status) anchored to the bottom.
-          On mobile the scene is centred and the card stacks below the text.
-        -->
-        <div class="relative flex flex-col items-center justify-end md:justify-center pt-16 md:pt-28 lg:pt-32 pb-10 min-h-[340px] md:min-h-0">
+        <!-- figure caption for the core -->
+        <p class="pointer-events-none absolute right-[var(--gutter)] top-[calc(var(--header-h)+1.5rem)] hidden text-right font-mono text-[11px] uppercase leading-5 tracking-[0.14em] text-bone-faint lg:block" data-intro>
+          Fig. 01 — Chitti<br>
+          <span class="text-bone-dim">Neural core · rendered live</span>
+        </p>
+      </div>
 
-          <!-- Chitti AI title label — floats above the 3D scene area -->
-          <div class="hidden md:flex flex-col items-center mb-4 self-center mt-auto">
-            <div class="px-4 py-1.5 bg-indigo-600/[0.12] backdrop-blur-sm border border-indigo-500/25 rounded-full text-xs font-bold tracking-widest uppercase text-indigo-300 mb-2">
-              ✦ PROJECT CHITTI
-            </div>
-            <p class="text-[11px] text-slate-500 tracking-wider uppercase font-semibold">AI Assistant by Dinesh</p>
+      <!-- meta rail -->
+      <div class="shell relative pb-8" data-intro>
+        <div class="hairline mb-6" />
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
+          <div>
+            <dt class="eyebrow text-bone-faint">Based in</dt>
+            <dd class="mt-1.5 text-sm text-bone">India</dd>
           </div>
+          <div>
+            <dt class="eyebrow text-bone-faint">Studying</dt>
+            <dd class="mt-1.5 text-sm text-bone">M.Tech CSE · SSN ’28</dd>
+          </div>
+          <div>
+            <dt class="eyebrow text-bone-faint">Focus</dt>
+            <dd class="mt-1.5 text-sm text-bone">Vue · Nuxt · RAG systems</dd>
+          </div>
+          <div>
+            <dt class="eyebrow text-bone-faint">Status</dt>
+            <dd class="mt-1.5 flex items-center gap-2 text-sm text-bone">
+              <span class="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
+              Open to internships
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
 
-          <!-- Floating identity card (portrait + status badge) -->
-          <div class="relative z-10 w-48 h-60 sm:w-56 sm:h-72 md:w-60 md:h-[300px] animate-float">
-            <!-- Glow -->
-            <div class="absolute inset-0 bg-gradient-to-br from-indigo-600/15 to-violet-600/15 rounded-[24px] blur-2xl opacity-70 animate-pulse-slow"></div>
+    <!-- ═══════════════════════ 01 · INTRO ═══════════════════════ -->
+    <section class="section shell" aria-labelledby="intro-label">
+      <div class="grid gap-12 lg:grid-cols-12">
+        <div class="lg:col-span-3">
+          <p id="intro-label" class="eyebrow-index">01 — Intro</p>
+        </div>
+        <div class="lg:col-span-9">
+          <ScrubText
+            class="font-display text-[clamp(1.6rem,3.4vw,3rem)] font-normal leading-[1.18] tracking-[-0.015em] text-bone text-pretty"
+            text="I work where engineering meets craft: interfaces that load fast, move with intent, and get smarter with every question. This portfolio is the proof. Designed, built, and wired to its own AI by me."
+            :accent="['craft', 'intent', 'smarter']"
+          />
 
-            <!-- Portrait card -->
-            <div class="relative z-10 w-full h-full overflow-hidden rounded-[20px] border border-white/[0.10] shadow-[0_0_50px_rgba(99,102,241,0.10)] bg-black/25">
-              <img
-                src="/images/profile.jpeg"
-                alt="Dinesh R"
-                class="w-full h-full object-cover object-top block"
-              />
-              <div class="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-black/65 to-transparent"></div>
-
-              <!-- Name overlay -->
-              <div class="absolute bottom-3 left-0 right-0 text-center">
-                <span class="text-xs font-bold text-slate-200 tracking-wide">Dinesh R</span>
-              </div>
+          <dl class="mt-16 grid grid-cols-3 gap-6 border-t border-line pt-8" v-reveal="{ stagger: '[data-r]' }">
+            <div v-for="s in stats" :key="s.label" data-r>
+              <dd class="font-display text-[clamp(2.5rem,6vw,4.5rem)] font-medium leading-none text-bone">{{ pad2(s.n) }}</dd>
+              <dt class="eyebrow mt-3">{{ s.label }}</dt>
             </div>
+          </dl>
+        </div>
+      </div>
+    </section>
 
-            <!-- Status badge -->
-            <div class="absolute -bottom-4 -left-4 md:-left-6 z-20 bg-[#0e1220]/95 backdrop-blur-md p-3 rounded-xl shadow-xl border border-white/[0.08] animate-bounce-slow flex items-center gap-2.5 pr-4">
-              <div class="w-7 h-7 rounded-full bg-green-900/40 border border-green-500/30 flex items-center justify-center text-sm shadow-inner flex-shrink-0">⚡</div>
+    <!-- ═══════════════════════ 02 · SELECTED WORK ═══════════════════════ -->
+    <section class="section shell pt-0" aria-labelledby="work-title">
+      <div class="mb-14 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p class="eyebrow-index mb-5">02 — Selected work</p>
+          <SplitWords id="work-title" class="display text-display-md" :segments="[{ text: 'Products,' }, { text: 'not assignments.', class: 'serif-em text-bone-dim' }]" />
+        </div>
+        <NuxtLink to="/projects" class="link-u pb-1 text-sm text-bone-dim hover:text-bone">All case studies →</NuxtLink>
+      </div>
+
+      <div class="space-y-6 lg:space-y-0">
+        <article
+          v-for="(p, i) in featured"
+          :key="p.id"
+          class="work-card lg:sticky"
+          :style="{ top: `calc(var(--header-h) + ${24 + i * 28}px)` }"
+        >
+          <NuxtLink
+            :to="`/projects#${projectAnchor(p)}`"
+            class="group grid overflow-hidden rounded-panel border border-line bg-ink-1 transition-colors duration-400 hover:border-line-strong lg:mb-10 lg:min-h-[560px] lg:grid-cols-12"
+          >
+            <div class="flex flex-col justify-between gap-10 p-7 md:p-10 lg:col-span-5">
               <div>
-                <div class="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Status</div>
-                <div class="text-xs font-bold text-slate-100">Open to Work</div>
+                <div class="flex items-center justify-between font-mono text-xs text-bone-faint">
+                  <span>{{ pad2(i + 1) }} / {{ pad2(featured.length) }}</span>
+                  <span :class="p.ongoing ? 'text-signal' : ''">{{ p.ongoing ? '● In progress' : projectRange(p) }}</span>
+                </div>
+                <h3 class="display mt-8 text-[clamp(1.75rem,3vw,2.75rem)] leading-[1.05] text-balance">{{ p.title }}</h3>
+                <p class="mt-5 line-clamp-4 max-w-md text-bone-dim">{{ plain(p.short) }}</p>
               </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- ═══ CONTENT GRID ═══ -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-
-        <!-- Featured Projects -->
-        <div class="flex flex-col">
-          <div class="flex items-center justify-between mb-4 px-1">
-            <h2 class="text-lg font-bold text-slate-100 tracking-tight flex items-center gap-2">
-              <span>🚀</span> Featured Work
-            </h2>
-            <NuxtLink
-              to="/about"
-              class="text-indigo-400 font-bold text-xs bg-indigo-500/[0.08] border border-indigo-500/20 px-3 py-1.5 rounded-full hover:bg-indigo-500/[0.14] transition-colors uppercase tracking-wide"
-            >
-              View All
-            </NuxtLink>
-          </div>
-
-          <div class="flex-1 space-y-3 flex flex-col">
-            <template v-if="featured.length">
-              <article
-                v-for="p in featured"
-                :key="p.id"
-                class="bg-white/[0.03] rounded-xl border border-white/[0.06] hover:bg-white/[0.05] hover:border-indigo-500/20 transition-all duration-300 flex overflow-hidden min-h-[8rem] group"
-              >
-                <div class="relative w-28 md:w-36 flex-shrink-0 bg-black/20 overflow-hidden">
-                  <img
-                    v-if="p.image"
-                    :src="p.image"
-                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div
-                    v-else
-                    class="w-full h-full flex items-center justify-center text-slate-600 text-2xl"
-                  >🖼️</div>
-                </div>
-
-                <div class="p-3 md:p-4 flex-1 flex flex-col justify-center min-w-0">
-                  <div class="flex justify-between items-start gap-2 mb-1">
-                    <h3 class="font-bold text-sm text-slate-100 group-hover:text-indigo-300 truncate transition-colors leading-tight">
-                      {{ p.title }}
-                    </h3>
-                    <span
-                      class="text-[9px] px-1.5 py-0.5 rounded uppercase font-bold tracking-wider flex-shrink-0"
-                      :class="p.ongoing ? 'bg-green-900/30 text-green-300' : 'bg-white/[0.05] text-slate-500'"
-                    >
-                      {{ p.ongoing ? 'Active' : 'Done' }}
-                    </span>
-                  </div>
-
-                  <div class="text-[10px] text-slate-500 font-medium tracking-wide mb-2">
-                    {{ formatDuration(p) }}
-                  </div>
-                  <p class="text-slate-400 text-xs mb-3 line-clamp-2 leading-relaxed" v-html="p.short"></p>
-
-                  <div class="flex items-center justify-between mt-auto">
-                    <div class="flex gap-1 overflow-hidden">
-                      <span
-                        v-for="t in (p.tech || []).slice(0, 3)"
-                        :key="t"
-                        class="px-1.5 py-0.5 bg-white/[0.04] text-slate-500 text-[10px] rounded border border-white/[0.06] whitespace-nowrap"
-                      >
-                        {{ t }}
-                      </span>
-                    </div>
-
-                    <NuxtLink
-                      :to="`/about#project-${p.id}`"
-                      class="text-[10px] font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 group/link whitespace-nowrap bg-indigo-500/[0.06] px-2 py-1 rounded-md"
-                    >
-                      Details <span class="group-hover/link:translate-x-0.5 transition-transform">→</span>
-                    </NuxtLink>
-                  </div>
-                </div>
-              </article>
-            </template>
-
-            <div
-              v-else
-              class="flex-1 flex items-center justify-center py-10 text-center text-slate-500 bg-white/[0.02] rounded-2xl border border-white/[0.04] border-dashed"
-            >
-              <p>No featured projects yet.</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Timeline & Achievements -->
-        <div class="flex flex-col gap-6 lg:h-full">
-          <!-- Timeline -->
-          <div class="flex flex-col flex-1">
-            <div class="flex items-center justify-between mb-4 px-1">
-              <h2 class="text-lg font-bold text-slate-100 tracking-tight flex items-center gap-2">
-                <span>⏳</span> Timeline
-              </h2>
-              <NuxtLink
-                to="/timeline"
-                class="text-indigo-400 font-bold text-xs bg-indigo-500/[0.08] border border-indigo-500/20 px-3 py-1.5 rounded-full hover:bg-indigo-500/[0.14] transition-colors uppercase tracking-wide"
-              >
-                Full Story
-              </NuxtLink>
-            </div>
-
-            <div class="bg-white/[0.03] rounded-2xl border border-white/[0.06] p-5 flex-1">
-              <div class="relative pl-4 border-l border-white/[0.08] space-y-6 py-1">
-                <div
-                  v-for="(item, index) in (timeline || []).slice(0, 3)"
-                  :key="item.id || index"
-                  class="relative"
-                >
-                  <div class="absolute -left-[17px] top-1.5 w-2.5 h-2.5 rounded-full bg-indigo-500 ring-4 ring-[#0b0f1a]"></div>
-                  <div class="text-[10px] font-bold text-indigo-400 mb-0.5 uppercase tracking-wider">{{ item.year }}</div>
-                  <h4 class="font-bold text-slate-100 text-sm leading-snug mb-1">{{ item.title }}</h4>
-                  <p class="text-slate-400 text-xs leading-relaxed line-clamp-2">{{ item.description }}</p>
-                </div>
-
-                <div v-if="!timeline?.length" class="text-slate-500 italic text-sm">No timeline entries yet.</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Achievements -->
-          <div class="flex flex-col flex-1">
-            <div class="flex items-center justify-between mb-4 px-1">
-              <h2 class="text-lg font-bold text-slate-100 tracking-tight flex items-center gap-2">
-                <span>🏆</span> Achievements
-              </h2>
-              <NuxtLink
-                to="/achievements"
-                class="text-indigo-400 font-bold text-xs bg-indigo-500/[0.08] border border-indigo-500/20 px-3 py-1.5 rounded-full hover:bg-indigo-500/[0.14] transition-colors uppercase tracking-wide"
-              >
-                View All
-              </NuxtLink>
-            </div>
-
-            <div class="bg-white/[0.03] rounded-2xl border border-white/[0.06] p-5 flex-1">
-              <div class="space-y-3">
-                <div
-                  v-for="ach in (achievements || []).slice(0, 3)"
-                  :key="ach.id"
-                  class="flex gap-3 p-3 rounded-xl hover:bg-white/[0.04] transition-colors items-start"
-                >
-                  <div class="w-9 h-9 rounded-full bg-amber-900/30 border border-amber-500/20 flex items-center justify-center text-base flex-shrink-0">
-                    {{ ach.icon || '🏆' }}
-                  </div>
-                  <div>
-                    <h4 class="font-bold text-slate-100 text-sm leading-snug mb-0.5">{{ ach.title }}</h4>
-                    <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wide">{{ ach.year }} · {{ ach.type }}</div>
-                  </div>
-                </div>
-
-                <div v-if="!achievements?.length" class="text-slate-500 italic text-sm">No achievements yet.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Social Highlights -->
-        <div class="flex flex-col lg:h-full">
-          <div class="flex items-center justify-between mb-4 px-1">
-            <h2 class="text-lg font-bold text-slate-100 tracking-tight flex items-center gap-2">
-              <span>📱</span> Social Highlights
-            </h2>
-          </div>
-          <div class="flex-1 w-full overflow-hidden">
-            <SocialCarousel class="w-full lg:h-full" />
-          </div>
-        </div>
-
-        <!-- Gallery -->
-        <div class="flex flex-col gap-6 lg:h-full">
-          <div class="flex flex-col flex-1">
-            <div class="flex items-center justify-between mb-4 px-1">
-              <h2 class="text-lg font-bold text-slate-100 tracking-tight flex items-center gap-2">
-                <span>📸</span> Gallery
-              </h2>
-              <NuxtLink
-                to="/gallery"
-                class="text-indigo-400 font-bold text-xs bg-indigo-500/[0.08] border border-indigo-500/20 px-3 py-1.5 rounded-full hover:bg-indigo-500/[0.14] transition-colors uppercase tracking-wide"
-              >
-                View All
-              </NuxtLink>
-            </div>
-
-            <div class="bg-white/[0.03] rounded-2xl border border-white/[0.06] p-5 flex-1">
-              <div class="grid grid-cols-2 gap-3">
-                <template v-if="galleryThumbs.length">
-                  <NuxtLink
-                    to="/gallery"
-                    v-for="g in galleryThumbs.slice(0, 4)"
-                    :key="g.id"
-                    class="aspect-square rounded-xl overflow-hidden relative group cursor-zoom-in border border-white/[0.06]"
-                  >
-                    <img
-                      :src="getThumb(g)"
-                      class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
-                    <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                      <span class="text-white text-[10px] font-bold uppercase tracking-widest">View</span>
-                    </div>
-                  </NuxtLink>
-                </template>
-
-                <div v-else class="col-span-2 py-8 text-center text-slate-500 border border-dashed border-white/[0.06] rounded-xl">
-                  Gallery is empty
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ═══ CTA BAND ═══ -->
-      <div class="mt-10 bg-gradient-to-br from-indigo-900/60 to-violet-900/50 rounded-3xl p-7 md:p-10 border border-indigo-500/20 relative overflow-hidden group mb-10">
-        <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-500/[0.06] rounded-full blur-3xl group-hover:bg-indigo-500/[0.10] transition-colors duration-700"></div>
-        <div class="absolute bottom-0 left-0 w-48 h-48 bg-violet-500/[0.08] rounded-full blur-3xl"></div>
-
-        <div class="relative z-10 grid md:grid-cols-2 gap-8 items-center">
-          <div class="text-center md:text-left space-y-5">
-            <div class="text-5xl inline-block animate-bounce-slow">👋</div>
-            <div>
-              <h3 class="font-bold text-3xl md:text-4xl mb-3 tracking-tight text-slate-100">Let's Work Together</h3>
-              <p class="text-slate-300 text-lg leading-relaxed max-w-lg">
-                I'm currently open for new opportunities. Whether you have a question or just want to say hi, I'll get back to you.
-              </p>
-            </div>
-            <NuxtLink
-              to="/contact"
-              class="inline-flex items-center gap-2 bg-white text-indigo-900 px-7 py-3.5 rounded-xl font-bold text-base hover:bg-slate-100 hover:scale-[1.02] transition-all duration-200 shadow-lg"
-            >
-              Get In Touch
-            </NuxtLink>
-          </div>
-
-          <!-- AI Robot embed -->
-          <div class="relative h-[360px] w-full flex items-center justify-center">
-            <div class="w-full h-full relative rounded-2xl overflow-hidden border border-white/[0.08] bg-black/20 backdrop-blur-sm group/ai cursor-pointer">
-              <iframe
-                src="https://my.spline.design/r4xbot-fEl4xoWrcG2t3Lc325gb5IUS/"
-                frameborder="0"
-                width="100%"
-                height="100%"
-                class="w-full h-full pointer-events-none"
-              ></iframe>
-              <NuxtLink to="/ask" class="absolute inset-0 z-20" aria-label="Chat with Dinesh AI" />
-              <div class="absolute bottom-4 left-0 right-0 text-center pointer-events-none z-10">
-                <span class="px-3 py-1 bg-black/50 backdrop-blur text-xs font-bold rounded-full border border-white/10 group-hover/ai:bg-indigo-600 group-hover/ai:border-indigo-400 transition-colors text-white">
-                  🤖 Ask me anything about Dinesh!
+              <div>
+                <ul class="flex flex-wrap gap-2">
+                  <li v-for="t in (p.tech || []).slice(0, 5)" :key="t" class="chip">{{ t }}</li>
+                  <li v-if="(p.tech || []).length > 5" class="chip border-transparent">+{{ p.tech.length - 5 }}</li>
+                </ul>
+                <span class="mt-8 inline-flex items-center gap-2 text-sm text-bone">
+                  Read case study
+                  <span class="transition-transform duration-400 ease-out-expo group-hover:translate-x-1" aria-hidden="true">→</span>
                 </span>
               </div>
             </div>
+            <div class="relative min-h-[260px] overflow-hidden bg-ink-2 lg:col-span-7">
+              <img
+                v-if="p.image"
+                :src="cld(p.image, 1400)"
+                :alt="`${p.title} preview`"
+                loading="lazy"
+                decoding="async"
+                class="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-out-expo group-hover:scale-[1.03]"
+              >
+              <div class="absolute inset-0 bg-gradient-to-r from-ink-1/60 via-transparent to-transparent lg:from-ink-1/80" />
+            </div>
+          </NuxtLink>
+        </article>
+
+        <p v-if="!featured.length" class="panel p-10 text-center text-bone-dim">Projects are on their way.</p>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ 03 · CAPABILITIES ═══════════════════════ -->
+    <section class="section shell pt-0" aria-labelledby="cap-title">
+      <div class="grid gap-12 lg:grid-cols-12">
+        <div class="lg:col-span-4">
+          <p class="eyebrow-index mb-5">03 — Capabilities</p>
+          <SplitWords id="cap-title" class="display text-display-sm" :segments="[{ text: 'Full-stack,' }, { text: 'front-of-house', class: 'serif-em' }, { text: 'by heart.' }]" />
+        </div>
+        <ol class="lg:col-span-8" v-reveal="{ stagger: '[data-r]', each: 0.12 }">
+          <li v-for="(c, i) in capabilities" :key="c.title" data-r class="grid gap-4 border-t border-line py-9 md:grid-cols-[4rem_1fr_1.2fr] md:gap-8">
+            <span class="font-mono text-xs text-bone-faint">{{ pad2(i + 1) }}</span>
+            <div>
+              <h3 class="font-display text-2xl font-medium text-bone">{{ c.title }}</h3>
+              <p class="mt-3 max-w-sm text-sm leading-relaxed text-bone-dim">{{ c.line }}</p>
+            </div>
+            <ul class="grid grid-cols-2 gap-x-6 gap-y-2 self-start font-mono text-[13px] text-bone-dim">
+              <li v-for="item in c.items" :key="item" class="flex items-center gap-2">
+                <span class="h-px w-3 bg-ion/60" aria-hidden="true" />{{ item }}
+              </li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ 04 · RECOGNITION ═══════════════════════ -->
+    <section v-if="honours.length" class="section relative overflow-hidden border-y border-line bg-ink-1" aria-labelledby="rec-title">
+      <div class="pointer-events-none absolute -right-40 top-0 h-[520px] w-[520px] rounded-full bg-ember/[0.06] blur-3xl" aria-hidden="true" />
+      <div class="shell relative">
+        <div class="mb-14 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p class="eyebrow mb-5 text-ember">04 — Recognition</p>
+            <SplitWords id="rec-title" class="display text-display-md" :segments="[{ text: 'Earned,' }, { text: 'quietly.', class: 'serif-em text-ember' }]" />
+          </div>
+          <NuxtLink to="/achievements" class="link-u pb-1 text-sm text-bone-dim hover:text-bone">The full record →</NuxtLink>
+        </div>
+
+        <ul v-reveal="{ stagger: '[data-r]', each: 0.07 }">
+          <li v-for="a in honours" :key="a.id" data-r>
+            <NuxtLink
+              to="/achievements"
+              class="group grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-4 border-t border-line py-6 transition-colors duration-400 hover:bg-white/[0.015] md:grid-cols-[7rem_1fr_10rem_2rem] md:gap-8"
+            >
+              <span class="font-mono text-sm text-ember/80">{{ yearOf(a.achieved_at || a.year) }}</span>
+              <span class="font-display text-lg leading-snug text-bone transition-transform duration-400 ease-out-expo group-hover:translate-x-1 md:text-2xl">{{ a.title }}</span>
+              <span class="hidden font-mono text-xs uppercase tracking-[0.12em] text-bone-faint md:block">{{ a.type }}</span>
+              <span class="text-bone-faint transition-colors group-hover:text-ember" aria-hidden="true">↗</span>
+            </NuxtLink>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ 05 · JOURNEY ═══════════════════════ -->
+    <section v-if="journey.length" class="section" aria-labelledby="journey-title">
+      <div class="shell mb-12 flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p class="eyebrow-index mb-5">05 — Journey</p>
+          <SplitWords id="journey-title" class="display text-display-md" :segments="[{ text: 'From a village school' }, { text: 'to here.', class: 'serif-em text-bone-dim' }]" />
+        </div>
+        <NuxtLink to="/timeline" class="btn-ghost">
+          <span aria-hidden="true">▶</span> Play the story
+        </NuxtLink>
+      </div>
+
+      <div class="no-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto px-[var(--gutter)] pb-4 [scroll-padding-inline:var(--gutter)]">
+        <NuxtLink
+          v-for="item in journey"
+          :key="item.id"
+          to="/timeline"
+          class="group relative flex w-[78vw] max-w-[360px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-card border border-line bg-ink-1 p-6 transition-colors duration-400 hover:border-line-strong sm:w-[46vw]"
+          style="min-height: 340px"
+        >
+          <img
+            v-if="item.image"
+            :src="cld(item.image, 720)"
+            alt=""
+            loading="lazy"
+            class="absolute inset-0 h-full w-full object-cover opacity-25 grayscale transition-all duration-[900ms] ease-out-expo group-hover:scale-105 group-hover:opacity-40 group-hover:grayscale-0"
+          >
+          <div class="absolute inset-0 bg-gradient-to-t from-ink-1 via-ink-1/70 to-ink-1/20" />
+          <span class="relative font-display text-6xl font-medium leading-none text-transparent [-webkit-text-stroke:1px_rgba(236,232,225,0.35)]">{{ yearOf(item.date) || item.year }}</span>
+          <div class="relative">
+            <h3 class="font-display text-xl leading-snug text-bone">{{ item.title }}</h3>
+            <p class="mt-2 line-clamp-2 text-sm text-bone-dim">{{ plain(item.description) }}</p>
+          </div>
+        </NuxtLink>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ 06 · CHITTI ═══════════════════════ -->
+    <section class="section shell pt-0" aria-labelledby="chitti-title">
+      <div class="relative overflow-hidden rounded-panel border border-line bg-ink-1 p-7 md:p-14" v-reveal>
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_100%_0%,rgba(91,95,239,0.18),transparent_70%)]" aria-hidden="true" />
+        <div class="relative grid gap-12 lg:grid-cols-2 lg:items-center">
+          <div>
+            <p class="eyebrow-index mb-5">06 — Chitti</p>
+            <h2 id="chitti-title" class="display text-display-sm text-balance">
+              Ask the portfolio <span class="serif-em text-ion">itself.</span>
+            </h2>
+            <p class="mt-6 max-w-md text-bone-dim">
+              Chitti is a retrieval-augmented assistant I built into this site. It answers from my real projects,
+              timeline and achievements, and shows its sources. If it doesn't know, it tells you, and passes your question to me.
+            </p>
+            <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs text-bone-faint">
+              <li>RAG · pgvector</li><li>Hybrid search</li><li>Cited answers</li><li>Human fallback</li>
+            </ul>
+          </div>
+
+          <form class="rounded-card border border-line-strong bg-ink-0/70 p-3 shadow-float backdrop-blur" @submit.prevent="askChitti()">
+            <div class="flex items-center gap-2 border-b border-line px-3 pb-3 pt-1">
+              <span class="h-2 w-2 rounded-full bg-signal" aria-hidden="true" />
+              <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-bone-dim">Chitti · online</span>
+            </div>
+            <div class="flex flex-wrap gap-2 p-3">
+              <button
+                v-for="q in prompts"
+                :key="q"
+                type="button"
+                class="rounded-full border border-line px-3.5 py-2 text-left text-sm text-bone-dim transition-colors duration-250 hover:border-ion/50 hover:text-bone"
+                @click="askChitti(q)"
+              >{{ q }}</button>
+            </div>
+            <label class="flex items-center gap-2 rounded-2xl border border-line bg-ink-1 p-2 pl-4 focus-within:border-ion/50">
+              <span class="sr-only">Ask Chitti a question</span>
+              <input v-model="draft" type="text" placeholder="Ask anything about Dinesh…" class="min-w-0 flex-1 bg-transparent py-2 text-bone placeholder:text-bone-faint focus:outline-none">
+              <button type="submit" class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-bone text-ink-0 transition-transform duration-250 hover:scale-105" aria-label="Ask">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            </label>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ 07 · ELSEWHERE ═══════════════════════ -->
+    <section class="section shell pt-0" aria-labelledby="else-title">
+      <div class="mb-12">
+        <p class="eyebrow-index mb-5">07 — Elsewhere</p>
+        <h2 id="else-title" class="display text-display-sm">Notes &amp; <span class="serif-em">frames.</span></h2>
+      </div>
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div class="lg:col-span-7">
+          <SocialCarousel />
+        </div>
+        <div class="lg:col-span-5">
+          <div class="grid h-full grid-cols-2 gap-3">
+            <NuxtLink
+              v-for="(g, i) in galleryThumbs"
+              :key="g.id"
+              to="/gallery"
+              class="group relative overflow-hidden rounded-card border border-line bg-ink-2"
+              :class="i === 0 ? 'col-span-2 aspect-[16/10]' : 'aspect-square'"
+            >
+              <img :src="galleryThumb(g)" :alt="g.title || 'Gallery frame'" loading="lazy" class="h-full w-full object-cover transition-transform duration-[1200ms] ease-out-expo group-hover:scale-105">
+              <span class="absolute bottom-3 left-3 rounded-full bg-ink-0/70 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-bone backdrop-blur">{{ g.title }}</span>
+            </NuxtLink>
+            <NuxtLink
+              to="/gallery"
+              class="group flex flex-col justify-between rounded-card border border-dashed border-line-strong p-5 text-bone-dim transition-colors hover:border-bone/40 hover:text-bone"
+              :class="galleryThumbs.length === 0 ? 'col-span-2 aspect-[16/10]' : 'aspect-square'"
+            >
+              <span class="eyebrow">Gallery</span>
+              <span class="font-display text-xl">Open the archive <span class="inline-block transition-transform group-hover:translate-x-1">→</span></span>
+            </NuxtLink>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- ═══════════════════════ CLOSE ═══════════════════════ -->
+    <section class="section shell pt-0" aria-labelledby="close-title">
+      <div class="border-t border-line pt-16 md:pt-24">
+        <p class="eyebrow-index mb-8">08 — Contact</p>
+        <SplitWords
+          id="close-title"
+          class="display text-display-lg text-balance"
+          :segments="[{ text: 'Let’s build', br: true }, { text: 'something' }, { text: 'considered.', class: 'serif-em text-ion' }]"
+        />
+        <div class="mt-12 flex flex-wrap items-center gap-4" v-reveal>
+          <NuxtLink to="/contact" class="btn-primary">Start a conversation <span class="btn-arrow" aria-hidden="true">→</span></NuxtLink>
+          <a href="/Dinesh_Resume.pdf" target="_blank" rel="noopener" class="btn-ghost">Résumé (PDF)</a>
+        </div>
+      </div>
+    </section>
+  </div>
 </template>
 
-<script setup>
-import { computed, defineAsyncComponent } from 'vue'
-const HeroScene = defineAsyncComponent(() => import('~/components/three/scenes/HeroScene.vue'))
-
-const { data: projects } = await useFetch('/api/projects')
-const { data: galleryData } = await useFetch('/api/public/gallery')
-const { data: timeline } = await useFetch('/api/public/timeline')
-const { data: achievements } = await useFetch('/api/achievements')
-
-const featured = computed(() => (projects.value || []).filter(p => !p.hidden).slice(0, 3))
-const gallery = computed(() => galleryData.value || [])
-const galleryThumbs = computed(() => gallery.value.slice(0, 6))
-
-
-function getThumb(item) {
-  return item.type === 'video' ? (item.poster || item.src) : item.src
-}
-
-function formatDuration(p) {
-  if (p.ongoing) return `${p.started_at} – Present`
-  return `${p.started_at} – ${p.ended_at}`
-}
-</script>
-
 <style scoped>
-@keyframes appear {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+@media (min-width: 1024px) {
+  /* stacked product cards: each one settles over the previous as you scroll */
+  .work-card + .work-card { margin-top: -2px; }
 }
-.animate-appear { animation: appear 0.8s ease-out; }
-
-@keyframes bounceSlow {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-}
-.animate-bounce-slow { animation: bounceSlow 3s infinite ease-in-out; }
-
-@keyframes pulseSlow {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 0.9; }
-}
-.animate-pulse-slow { animation: pulseSlow 4s ease-in-out infinite; }
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
-}
-.animate-float { animation: float 5s ease-in-out infinite; }
 </style>
-

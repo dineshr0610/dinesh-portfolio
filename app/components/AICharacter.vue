@@ -1,107 +1,66 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
-
-const router = useRouter()
+/**
+ * Floating "Ask Chitti" launcher.
+ * Listens to the existing `ai:react` window events (dispatched by header/footer/profile)
+ * and swaps its hint text, so the assistant feels aware of what you're looking at.
+ */
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 
 type AIReaction = 'idle' | 'project' | 'resume' | 'contact'
 const reaction = ref<AIReaction>('idle')
+const route = useRoute()
+const visible = ref(false)
 
-const tiltX = ref(0)
-const tiltY = ref(0)
+const hint = computed(() => ({
+  idle: 'Ask Chitti',
+  project: 'Ask about this project',
+  resume: 'Ask about Dinesh',
+  contact: 'Or just ask me',
+}[reaction.value]))
 
-let ticking = false
-
-function handleMouseMove(e: MouseEvent) {
-  if (typeof window === 'undefined') return
-  if (window.innerWidth < 768) return
-
-  if (!ticking) {
-    window.requestAnimationFrame(() => {
-      const cx = window.innerWidth / 2
-      const cy = window.innerHeight / 2
-
-      tiltX.value = Math.max(-8, Math.min(8, (e.clientY - cy) / 60))
-      tiltY.value = Math.max(-8, Math.min(8, (e.clientX - cx) / 60))
-      ticking = false
-    })
-    ticking = true
-  }
-}
-
-function goToAsk() {
-  router.push('/ask')
-}
+const hiddenOnRoute = computed(() => route.path.startsWith('/ask') || route.path.startsWith('/admin'))
 
 function handleReaction(e: Event) {
   reaction.value = (e as CustomEvent<AIReaction>).detail || 'idle'
 }
+function onScroll() {
+  visible.value = window.scrollY > window.innerHeight * 0.6 || route.path !== '/'
+}
 
 onMounted(() => {
-  if (typeof window === 'undefined') return
-
-  window.addEventListener('mousemove', handleMouseMove)
   window.addEventListener('ai:react', handleReaction)
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
 })
-
 onUnmounted(() => {
-  if (typeof window === 'undefined') return
-
-  window.removeEventListener('mousemove', handleMouseMove)
   window.removeEventListener('ai:react', handleReaction)
+  window.removeEventListener('scroll', onScroll)
 })
+watch(() => route.path, () => { if (import.meta.client) onScroll() })
 </script>
 
 <template>
-  <div
-    class="ai-character"
-    :class="reaction"
-    :style="{ '--rx': tiltX + 'deg', '--ry': tiltY + 'deg' }"
-    @click="goToAsk"
-  >
-    <!-- LABEL ONLY -->
-    <div class="front-label">🤖 Ask Chitti</div>
-
-    
-  </div>
+  <Transition name="launcher">
+    <NuxtLink
+      v-if="!hiddenOnRoute && visible"
+      to="/ask"
+      class="group fixed bottom-5 right-5 z-float flex h-12 items-center gap-3 rounded-full border border-line-strong bg-ink-1/85 pl-2 pr-5 text-sm text-bone shadow-float backdrop-blur-xl transition-[border-color,transform] duration-400 ease-out-expo hover:-translate-y-0.5 hover:border-ion/50 md:bottom-8 md:right-8"
+      aria-label="Ask Chitti, the portfolio's AI assistant"
+    >
+      <span class="relative grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-ion-deep to-ion">
+        <span class="h-2.5 w-2.5 rounded-full bg-bone shadow-[0_0_12px_rgba(236,232,225,0.9)] motion-safe:animate-pulse" />
+      </span>
+      <Transition name="hint" mode="out-in">
+        <span :key="hint">{{ hint }}</span>
+      </Transition>
+    </NuxtLink>
+  </Transition>
 </template>
 
 <style scoped>
-/* ================= BASE ================= */
-.ai-character {
-  position: fixed;
-  bottom: 2rem;
-  right: 2rem;
-  z-index: 50;
-  cursor: pointer;
-  transition: transform .2s ease;
-}
-
-.ai-character:hover {
-  transform: scale(1.05);
-}
-
-/* ================= LABEL ================= */
-.front-label {
-  padding: .75rem 1.25rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #fff;
-  text-align: center;
-  background: rgba(15,23,42,.9);
-  backdrop-filter: blur(10px);
-  border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
-  border: 1px solid rgba(255,255,255,0.1);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  animation: floatY 3s ease-in-out infinite;
-}
-
-@keyframes floatY {
-  0% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
-  100% { transform: translateY(0); }
-}
+.launcher-enter-active, .launcher-leave-active { transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out); }
+.launcher-enter-from, .launcher-leave-to { opacity: 0; transform: translateY(12px) scale(0.96); }
+.hint-enter-active, .hint-leave-active { transition: opacity 220ms ease, transform 220ms var(--ease-out); }
+.hint-enter-from { opacity: 0; transform: translateY(6px); }
+.hint-leave-to { opacity: 0; transform: translateY(-6px); }
 </style>

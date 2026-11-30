@@ -1,0 +1,15 @@
+{
+  "mode": "time-of-day",
+  "portraits": [
+    {
+      "id": "01-golden-hour",
+      "alt": "Dinesh R smiling in front of a golden flowering tree",
+      "when": [],
+      "base": "/images/portraits/01-golden-hour",
+      "widths": [
+        480,
+        960
+      ]
+    }
+  ]
+}

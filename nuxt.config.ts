@@ -14,34 +14,42 @@ export default defineNuxtConfig({
   srcDir: 'app',
 
   app: {
+    pageTransition: { name: 'page', mode: 'out-in' },
     head: {
-      title: 'Dinesh Portfolio',
+      title: 'Dinesh R — Frontend & Applied AI Engineer',
+      htmlAttrs: { lang: 'en' },
       meta: [
-        { name: 'description', content: 'Dinesh R — frontend & full-stack developer. Building AI-enabled portfolio & music apps.' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'description', content: 'Dinesh R — frontend engineer and M.Tech CSE student building web products with an AI core.' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
+        { name: 'theme-color', content: '#06070B' },
 
         // Open Graph
         { property: 'og:title', content: 'Dinesh R — Portfolio' },
-        { property: 'og:description', content: 'Frontend & Full-Stack developer. Building AI-enabled portfolio & music apps.' },
+        { property: 'og:description', content: 'Frontend engineer building web products with an AI core.' },
         { property: 'og:type', content: 'website' },
-        { property: 'og:image', content: '/public/images/profile.jpeg' },
-        { property: 'og:url', content: 'https://your-domain.com' },
-        { property: 'og:site_name', content: 'Dinesh Portfolio' },
+        { property: 'og:image', content: '/images/og-image.png' },
+        { property: 'og:site_name', content: 'Dinesh R' },
 
         // Twitter
         { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'twitter:title', content: 'Dinesh R — Portfolio' },
-        { name: 'twitter:description', content: 'Frontend & Full-Stack developer. Building AI-enabled portfolio & music apps.' },
-        { name: 'twitter:image', content: '/public/images/profile.jpeg' },
+        { name: 'twitter:description', content: 'Frontend engineer building web products with an AI core.' },
+        { name: 'twitter:image', content: '/images/og-image.png' },
 
         { name: 'author', content: 'Dinesh R' }
       ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
-        // Fonts
+        // Fonts — one Google request + Fontshare for Clash Display
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@500;600;700;800&display=swap' }
+        { rel: 'preconnect', href: 'https://api.fontshare.com', crossorigin: '' },
+        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap' },
+        { rel: 'stylesheet', href: 'https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600&display=swap' }
+      ],
+      script: [
+        // Marks JS as available so intro animations can start hidden without hiding content for no-JS visitors.
+        { innerHTML: "document.documentElement.classList.add('js')", tagPosition: 'head' }
       ]
     }
   },

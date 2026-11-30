@@ -9,7 +9,8 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "reindex": "node scripts/reindex.js",
-    "reindex-gemini": "node scripts/reindex-gemini.js"
+    "reindex-gemini": "node scripts/reindex-gemini.js",
+    "portraits": "node scripts/optimize-portraits.cjs"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

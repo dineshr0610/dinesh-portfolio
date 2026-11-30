@@ -1,0 +1,11 @@
+{
+  "$comment": "Optional per-photo settings. Keys are file names in this folder. 'when' limits a photo to times of day: morning (5-12), afternoon (12-17), evening (17-21), night (21-5). Omit 'when' to allow any time. 'focus' is the crop anchor: top | center | bottom | left | right.",
+  "mode": "time-of-day",
+  "photos": {
+    "01-golden-hour.jpeg": {
+      "alt": "Dinesh R smiling in front of a golden flowering tree",
+      "focus": "top",
+      "when": []
+    }
+  }
+}

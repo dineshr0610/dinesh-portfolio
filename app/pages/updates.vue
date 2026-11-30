@@ -1,5 +1,5 @@
 <template>
-  <section class="min-h-screen py-16 bg-[#0b0f1a] text-ctext">
+  <section class="min-h-screen pt-[calc(var(--header-h)+5rem)] pb-24 text-bone">
     <div class="container mx-auto px-4 lg:px-8 max-w-3xl">
 
       <!-- Page Header -->
@@ -7,7 +7,7 @@
         <div class="inline-block px-3 py-1 bg-white/[0.03] text-slate-400 rounded-full text-sm font-semibold tracking-wide uppercase border border-white/[0.06] mb-4">
           Live Feed
         </div>
-        <h1 class="text-4xl md:text-5xl font-black text-slate-100 leading-tight">Dinesh Now</h1>
+        <h1 class="display text-display-md">Dinesh, <span class="serif-em text-ion">now.</span></h1>
         <p class="mt-3 text-slate-400 text-lg">
           Daily / weekly updates — what I'm working on right now.
         </p>
@@ -17,8 +17,8 @@
         <div v-if="loading" class="flex justify-center py-20">
           <div class="animate-spin rounded-full h-10 w-10 border-4 border-white/[0.08] border-t-indigo-500"></div>
         </div>
-        <div v-else-if="error" class="text-center py-12 text-red-400 bg-red-900/10 border border-red-500/20 rounded-xl">
-          Failed to load updates: {{ error }}
+        <div v-else-if="error" class="py-12 text-bone-dim">
+          Updates aren’t available right now.
         </div>
         <div v-else-if="updates.length === 0" class="text-center py-20 text-slate-500">
           <div class="text-5xl mb-4">📭</div>

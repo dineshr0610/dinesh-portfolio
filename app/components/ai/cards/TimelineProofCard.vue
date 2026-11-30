@@ -1,6 +1,6 @@
 <template>
-  <article class="group bg-white/70 backdrop-blur-sm rounded-xl border border-white/60 shadow-sm hover:shadow-lg transition overflow-hidden">
-    <div class="relative w-full aspect-[16/9] bg-slate-100">
+  <article class="group bg-ink-2 rounded-card border border-line hover:border-line-strong transition overflow-hidden">
+    <div class="relative w-full aspect-[16/9] bg-ink-3">
       <img
         v-if="item.image"
         :src="item.image"
@@ -8,8 +8,8 @@
         class="absolute inset-0 w-full h-full object-cover"
         loading="lazy"
       />
-      <div v-else class="absolute inset-0 bg-gradient-to-br from-emerald-50 to-teal-100"></div>
-      <span class="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-emerald-50 text-emerald-700 border border-emerald-100">
+      <div v-else class="absolute inset-0 bg-gradient-to-br from-ink-3 to-ink-2"></div>
+      <span class="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-ink-0/80 text-bone border border-line backdrop-blur">
         Timeline
       </span>
       <span v-if="yearLabel" class="absolute top-2 right-2 px-2 py-0.5 text-[10px] font-bold rounded bg-black/60 text-white">
@@ -18,12 +18,12 @@
     </div>
 
     <div class="p-4">
-      <h4 class="font-bold text-slate-900 text-sm line-clamp-2">{{ item.title }}</h4>
-      <p v-if="item.short" class="mt-2 text-xs text-slate-600 line-clamp-2">{{ item.short }}</p>
+      <h4 class="font-bold text-bone text-sm line-clamp-2">{{ item.title }}</h4>
+      <p v-if="item.short" class="mt-2 text-xs text-bone-dim line-clamp-2">{{ item.short }}</p>
 
       <NuxtLink
         :to="item.route || '/timeline'"
-        class="inline-flex items-center mt-4 text-xs font-semibold text-emerald-700 hover:text-emerald-600"
+        class="inline-flex items-center mt-4 text-xs font-semibold text-ion hover:text-bone"
       >
         View Full Timeline
         <span class="ml-1">→</span>

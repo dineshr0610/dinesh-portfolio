@@ -1,177 +1,275 @@
-@import url('https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* 1. Global Font Styles */
-.font-display {
-  font-family: 'Clash Display', sans-serif;
-  letter-spacing: 0.02em;
+/* =============================================================================
+   DESIGN TOKENS
+   Mirrors tailwind.config.js. Used by hand-written CSS, GSAP and the WebGL core.
+   ============================================================================= */
+:root {
+  /* Surfaces */
+  --ink-0: #06070B;
+  --ink-1: #0B0D14;
+  --ink-2: #11141D;
+  --ink-3: #191D29;
+
+  /* Foreground */
+  --bone: #ECE8E1;
+  --bone-dim: #A9A6A0;
+  --bone-faint: #7D7B77;
+  --line: rgba(236, 232, 225, 0.08);
+  --line-strong: rgba(236, 232, 225, 0.16);
+
+  /* Accents */
+  --ion: #8E94FF;
+  --ion-deep: #5B5FEF;
+  --ember: #FFB46B;
+  --signal: #7CF2C4;
+
+  /* Rhythm */
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --section-y: clamp(5rem, 12vw, 10rem);
+  --header-h: 72px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --dur-fast: 200ms;
+  --dur-base: 450ms;
+  --dur-slow: 900ms;
+
+  /* Legacy aliases (StoryPlayer / older components) */
+  --cbase: var(--ink-0);
+  --ctext: var(--bone);
+  --cmuted: var(--bone-dim);
+
+  color-scheme: dark;
 }
 
-/* 2. Cinematic Noise Texture */
+@media (max-width: 767px) {
+  :root { --header-h: 60px; }
+}
+
+/* =============================================================================
+   BASE
+   ============================================================================= */
+@layer base {
+  html {
+    background: var(--ink-0);
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-h) + 16px);
+    -webkit-text-size-adjust: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(236, 232, 225, 0.18) transparent;
+  }
+
+  body {
+    @apply font-sans text-bone antialiased;
+    background: var(--ink-0);
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  #__nuxt, [data-v-app] { background: var(--ink-0); }
+
+  ::selection { background: var(--ion); color: var(--ink-0); }
+
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 2px solid var(--ion);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  img, video { max-width: 100%; }
+}
+
+html::-webkit-scrollbar { width: 10px; }
+html::-webkit-scrollbar-track { background: var(--ink-0); }
+html::-webkit-scrollbar-thumb {
+  background: rgba(236, 232, 225, 0.14);
+  border-radius: 999px;
+  border: 3px solid var(--ink-0);
+}
+html::-webkit-scrollbar-thumb:hover { background: rgba(236, 232, 225, 0.26); }
+
+/* =============================================================================
+   COMPONENT PRIMITIVES
+   ============================================================================= */
+@layer components {
+  /* Page container */
+  .shell {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .section { padding-block: var(--section-y); }
+
+  /* Typography roles */
+  .eyebrow {
+    @apply font-mono text-eyebrow uppercase text-bone-dim;
+  }
+  .eyebrow-index {
+    @apply font-mono text-eyebrow uppercase text-ion;
+  }
+  .display {
+    @apply font-display font-medium text-bone;
+  }
+  .serif-em {
+    @apply font-serif italic font-normal;
+    letter-spacing: -0.01em;
+  }
+  .lede {
+    @apply text-lede text-bone-dim;
+    max-width: 60ch;
+  }
+
+  /* Hairline divider */
+  .hairline { height: 1px; background: var(--line); }
+
+  /* Buttons */
+  .btn {
+    @apply relative inline-flex items-center justify-center gap-2.5 rounded-full px-6 h-12 text-sm font-medium
+           transition-[background-color,color,border-color,transform,box-shadow] duration-250 ease-out-expo
+           select-none whitespace-nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    @apply btn bg-bone text-ink-0 hover:bg-white;
+  }
+  .btn-accent {
+    @apply btn bg-ion-deep text-white hover:bg-ion hover:text-ink-0 shadow-glow-ion;
+  }
+  .btn-ghost {
+    @apply btn border border-line-strong text-bone hover:border-bone/40 hover:bg-white/[0.04];
+  }
+  .btn .btn-arrow { transition: transform var(--dur-base) var(--ease-out); }
+  .btn:hover .btn-arrow { transform: translateX(3px); }
+
+  /* Underline link */
+  .link-u {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    transition: background-size var(--dur-base) var(--ease-out), color var(--dur-fast);
+  }
+  .link-u:hover, .link-u:focus-visible { background-size: 100% 1px; }
+
+  /* Chips / tags */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-bone-dim;
+  }
+
+  /* Surface panel. Use sparingly. */
+  .panel {
+    @apply rounded-card border border-line bg-ink-1;
+  }
+
+  /* Rich text (markdown / v-html). Replaces the missing typography plugin. */
+  .rich { @apply text-bone-dim leading-relaxed; }
+  .rich > * + * { margin-top: 1em; }
+  .rich h1, .rich h2, .rich h3, .rich h4 { @apply font-display text-bone font-medium leading-tight; margin-top: 1.6em; }
+  .rich h1 { @apply text-2xl; }
+  .rich h2 { @apply text-xl; }
+  .rich h3, .rich h4 { @apply text-lg; }
+  .rich strong { @apply text-bone font-semibold; }
+  .rich a { @apply text-ion underline decoration-ion/40 underline-offset-4 hover:decoration-ion; }
+  .rich ul { @apply list-disc pl-5 space-y-1.5; }
+  .rich ol { @apply list-decimal pl-5 space-y-1.5; }
+  .rich li::marker { color: var(--bone-faint); }
+  .rich code { @apply font-mono text-[0.85em] rounded-xs bg-white/[0.06] px-1.5 py-0.5 text-bone; }
+  .rich pre { @apply rounded-xl bg-ink-2 border border-line p-4 overflow-x-auto; }
+  .rich pre code { @apply bg-transparent p-0; }
+  .rich blockquote { @apply border-l-2 border-ion/50 pl-4 italic text-bone; }
+  .rich hr { @apply border-line; }
+  .rich img { @apply rounded-xl; }
+}
+
+/* =============================================================================
+   ATMOSPHERE
+   ============================================================================= */
 .bg-noise {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 9999;
+  inset: 0;
+  z-index: 70;
   pointer-events: none;
-  opacity: 0.05;
-  /* Adjust opacity for subtle texture */
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Cinematic global theme tokens (used by layouts + pages) */
-:root {
-  --cbase: #0b0f1a;
-  /* deep charcoal near-black */
-  --ctext: rgba(226, 232, 240, 0.96);
-  --cmuted: rgba(148, 163, 184, 0.92);
+/* Legacy helpers still referenced by a few components */
+.bg-cbase { background-color: var(--ink-0); }
+.text-ctext { color: var(--bone); }
+
+/* =============================================================================
+   MOTION
+   ============================================================================= */
+
+/* Masked word reveal (SplitWords component) */
+.sw-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* room for descenders and italic overhang without shifting layout */
+  padding: 0.04em 0.12em 0.22em;
+  margin: -0.04em -0.12em -0.22em;
 }
+.sw-word { display: inline-block; will-change: transform; }
 
-.bg-cbase {
-  background-color: var(--cbase);
+/* Elements hidden until JS animates them in. Only applied when JS runs (html.js).
+   Failsafe: if the animation library never loads, content reveals itself after 4s. */
+.js [data-intro] { opacity: 0; animation: intro-failsafe-fade 0.6s ease-out 4s forwards; }
+.js .sw-intro .sw-word { transform: translateY(110%); animation: intro-failsafe-rise 0.6s var(--ease-out) 4s forwards; }
+@keyframes intro-failsafe-fade { to { opacity: 1; } }
+@keyframes intro-failsafe-rise { to { transform: none; } }
+
+/* Route transitions */
+.page-enter-active,
+.page-leave-active {
+  transition: opacity 380ms var(--ease-out), transform 380ms var(--ease-out), filter 380ms var(--ease-out);
 }
+.page-enter-from { opacity: 0; transform: translateY(14px); }
+.page-leave-to { opacity: 0; transform: translateY(-6px); filter: blur(4px); }
 
-.text-ctext {
-  color: var(--ctext);
-}
-
-/* small custom resets */
-html,
-body {
-  height: 100%;
-  background: #0b0f1a;
-  overscroll-behavior-y: none;
-}
-
-#__nuxt {
-  background: #0b0f1a;
-}
-
-[data-v-app] {
-  background: #0b0f1a;
-  overscroll-behavior-y: none;
-}
-
-
-body {
-
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* accessibility focus (single source of truth)
-   - overridden again later with the same selector, so normalize to one block
-*/
-:focus {
-  outline: none;
-}
-
-:focus-visible {
-  outline: 3px solid rgba(99, 102, 241, .32);
-  outline-offset: 3px;
-  border-radius: 6px;
-}
-
-
-::selection {
-  background-color: #6366f1;
-  /* brand-500 */
-  color: #ffffff;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-/* Cinematic native scrollbar (global, restrained)
-   - thin track
-   - subtle indigo/violet transparent thumb
-   - no animated side indicators or custom widgets
-*/
-html {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(99, 102, 241, 0.35) rgba(255, 255, 255, 0.03);
-}
-
-html::-webkit-scrollbar {
-  width: 8px;
-}
-
-html::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 999px;
-}
-
-html::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.35);
-  border-radius: 999px;
-  border: 2px solid rgba(11, 15, 26, 1);
-  background-clip: padding-box;
-}
-
-html::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.5);
-}
-
-html::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-
-/* reduced motion support */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
+  .js [data-intro] { opacity: 1 !important; }
+  .js .sw-intro .sw-word { transform: none !important; }
+  .page-enter-from, .page-leave-to { transform: none; filter: none; }
 }
 
-
-
-/* Custom global accessibility styles */
-:focus {
-  outline: none;
-}
-
-:focus-visible {
-  outline: 3px solid rgba(99, 102, 241, 0.32);
-  outline-offset: 3px;
-  border-radius: 6px;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* visually-hidden utility for screen readers */
+/* =============================================================================
+   UTILITIES
+   ============================================================================= */
 .sr-only {
   position: absolute !important;
-  height: 1px;
-  width: 1px;
+  width: 1px; height: 1px;
   overflow: hidden;
-  clip: rect(1px, 1px, 1px, 1px);
+  clip: rect(0 0 0 0);
   white-space: nowrap;
-  border: 0;
-  padding: 0;
-  margin: -1px;
+  border: 0; padding: 0; margin: -1px;
 }
+
+.skip-link {
+  position: fixed;
+  left: 1rem; top: 0.75rem;
+  z-index: 200;
+  transform: translateY(-200%);
+  @apply rounded-full bg-bone px-4 py-2 text-sm font-medium text-ink-0;
+}
+.skip-link:focus { transform: none; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.text-balance { text-wrap: balance; }
+.text-pretty { text-wrap: pretty; }
