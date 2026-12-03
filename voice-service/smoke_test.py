@@ -35,9 +35,16 @@ def check(name, ok, info=''):
     print(f"{'PASS' if ok else 'FAIL'}  {name}  {info}")
 
 
-s, _, b, dt = call('/health', token='')
-check('health (no auth)', s == 200, f'{dt:.1f}s {b[:80]!r}')
 deadline = time.time() + 180
+while True:                                    # the container may still be starting: wait for it to listen
+    try:
+        s, _, b, dt = call('/health', token='', timeout=5)
+        break
+    except (urllib.error.URLError, ConnectionError, TimeoutError):
+        if time.time() > deadline:
+            raise
+        time.sleep(2)
+check('health (no auth)', s == 200, f'{dt:.1f}s {b[:80]!r}')
 while time.time() < deadline:
     s, _, _, _ = call('/ready', token='')
     if s == 200:
