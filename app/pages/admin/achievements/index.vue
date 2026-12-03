@@ -1,5 +1,6 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'admin' })
+definePageMeta({ layout: 'admin', middleware: 'admin' })
+useHead({ title: 'Achievements — Console' })
 
 const { data: items, pending: loading, error, refresh } =
   await useFetch<any[]>('/api/admin/achievements')

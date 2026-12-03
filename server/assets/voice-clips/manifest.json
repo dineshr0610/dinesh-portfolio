@@ -1,0 +1,245 @@
+{
+ "recipe": "1",
+ "entries": [
+  {
+   "voice": "chitti",
+   "key": "hello",
+   "text": "Hello!",
+   "file": "chitti/16e63654e6682a39.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "hi",
+   "text": "Hi!",
+   "file": "chitti/01952a0e27f3dccf.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "hello i'm chitti dinesh's portfolio assistant",
+   "text": "Hello! I'm Chitti, Dinesh's portfolio assistant.",
+   "file": "chitti/9e0677f7cbe471de.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "ask me anything about dinesh",
+   "text": "Ask me anything about Dinesh.",
+   "file": "chitti/645fe68b276a2aa3.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "i don't have verified information about that in my database yet",
+   "text": "I don't have verified information about that in my database yet.",
+   "file": "chitti/c44faee4da1db615.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "if you'd like please share your email below",
+   "text": "If you'd like, please share your email below.",
+   "file": "chitti/635047c4dda567b4.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "dinesh will personally review your question and respond",
+   "text": "Dinesh will personally review your question and respond.",
+   "file": "chitti/4667ccf8408bb7da.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "i only found limited verified information about this",
+   "text": "I only found limited verified information about this.",
+   "file": "chitti/49ba523d4c5cfe68.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "leave your email and dinesh can follow up with a complete answer",
+   "text": "Leave your email and Dinesh can follow up with a complete answer.",
+   "file": "chitti/f03c6aff4c043877.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "thanks",
+   "text": "Thanks!",
+   "file": "chitti/0c63a90ed7e9117c.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "i've sent your question to dinesh",
+   "text": "I've sent your question to Dinesh.",
+   "file": "chitti/795349d15f0d2bf0.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "he'll get back to you soon",
+   "text": "He'll get back to you soon.",
+   "file": "chitti/6b5ad4e023e9ae2d.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "my brain is currently offline",
+   "text": "My brain is currently offline.",
+   "file": "chitti/f7d3a68253dc4216.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "please try again later",
+   "text": "Please try again later.",
+   "file": "chitti/93e3794c920aac61.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "chitti",
+   "key": "failed to send email",
+   "text": "Failed to send email.",
+   "file": "chitti/d8b01bf911701961.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "hello",
+   "text": "Hello!",
+   "file": "2point0/091abfb21da48701.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "hi",
+   "text": "Hi!",
+   "file": "2point0/41abb2cecfd81559.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "hello i'm chitti dinesh's portfolio assistant",
+   "text": "Hello! I'm Chitti, Dinesh's portfolio assistant.",
+   "file": "2point0/423e295fc3d4e16f.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "ask me anything about dinesh",
+   "text": "Ask me anything about Dinesh.",
+   "file": "2point0/1a39a9f4945c029e.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "i don't have verified information about that in my database yet",
+   "text": "I don't have verified information about that in my database yet.",
+   "file": "2point0/10d2134fe99e33ee.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "if you'd like please share your email below",
+   "text": "If you'd like, please share your email below.",
+   "file": "2point0/45ee6958010c163e.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "dinesh will personally review your question and respond",
+   "text": "Dinesh will personally review your question and respond.",
+   "file": "2point0/71741cc9167e5565.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "i only found limited verified information about this",
+   "text": "I only found limited verified information about this.",
+   "file": "2point0/f5caea3a5d7b4488.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "leave your email and dinesh can follow up with a complete answer",
+   "text": "Leave your email and Dinesh can follow up with a complete answer.",
+   "file": "2point0/a6d3faa910ccedc4.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "thanks",
+   "text": "Thanks!",
+   "file": "2point0/2324ee4b7100a500.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "i've sent your question to dinesh",
+   "text": "I've sent your question to Dinesh.",
+   "file": "2point0/5e614d074e18a96d.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "he'll get back to you soon",
+   "text": "He'll get back to you soon.",
+   "file": "2point0/293f23f65b84eff9.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "my brain is currently offline",
+   "text": "My brain is currently offline.",
+   "file": "2point0/e3508874ae154b36.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "please try again later",
+   "text": "Please try again later.",
+   "file": "2point0/8ecd9f0d05a457b5.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  },
+  {
+   "voice": "2point0",
+   "key": "failed to send email",
+   "text": "Failed to send email.",
+   "file": "2point0/4f075b056dea4d27.mp3",
+   "source": "original",
+   "license": "Original voice: Kokoro-82M (Apache-2.0) + own DSP recipe"
+  }
+ ]
+}

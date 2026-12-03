@@ -1,0 +1,52 @@
+# Builds the Chitti Voice service image for linux/amd64 + linux/arm64 and publishes it to GitHub Container
+# Registry (free). Every host (Azure, Oracle, Modal, ...) pulls this same image. No secrets are baked in:
+# the token is supplied by each host at runtime.
+name: voice-image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['voice-service/**', '.github/workflows/voice-image.yml']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/chitti-voice" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: voice-service
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}:latest
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test (amd64)
+        run: |
+          TOKEN=$(openssl rand -hex 24)
+          docker run -d --name voice -p 7860:7860 -e VOICE_API_TOKEN=$TOKEN ${{ steps.name.outputs.image }}:${{ github.sha }}
+          VOICE_API_TOKEN=$TOKEN python3 voice-service/smoke_test.py http://127.0.0.1:7860
+      - name: Smoke test (arm64, emulated)
+        run: |
+          docker rm -f voice
+          TOKEN=$(openssl rand -hex 24)
+          docker run -d --name voice-arm --platform linux/arm64 -p 7861:7860 -e VOICE_API_TOKEN=$TOKEN ${{ steps.name.outputs.image }}:${{ github.sha }}
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:7861/ready && break; sleep 5; done
+          VOICE_API_TOKEN=$TOKEN python3 voice-service/smoke_test.py http://127.0.0.1:7861

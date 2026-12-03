@@ -1,7 +1,5 @@
-
-import { serverSupabaseClient } from '#supabase/server'
-import { Database } from '~/types/database.types'
-import { requireAdmin } from '../_guard'
+import { requireAdmin } from '../../../utils/admin'
+import { socialHighlightPayload } from '../../../utils/social'
 import { syncRagRecord } from '../../../utils/rag/sync'
 
 export default defineEventHandler(async (event) => {
@@ -9,28 +7,22 @@ export default defineEventHandler(async (event) => {
 
     const id = event.context.params?.id
     if (!id) {
-        throw createError({
-            statusCode: 400,
-            statusMessage: 'Missing ID',
-        })
+        throw createError({ statusCode: 400, statusMessage: 'Missing ID' })
     }
 
     const body = await readBody(event)
-    const client = await serverSupabaseClient<Database>(event)
+    const supabase = getServerSupabase()
 
-    const { data, error } = await client
+    const { data, error } = await supabase
         .from('social_highlights')
-        .update(body)
+        .update(socialHighlightPayload(body, true))
         .eq('id', id)
         .select()
         .single()
 
     if (error) {
-        throw createError({
-            statusCode: 500,
-            statusMessage: error.message,
-        })
+        throw createError({ statusCode: 500, statusMessage: error.message })
     }
 
-    return { ...data, index: await syncRagRecord(getServerSupabase(), useRuntimeConfig(), 'social_highlights', id) }
+    return { ...data, index: await syncRagRecord(supabase, useRuntimeConfig(), 'social_highlights', id) }
 })

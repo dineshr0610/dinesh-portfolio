@@ -1,8 +1,5 @@
 @echo off
-echo Running RAG Reindex Script...
-
-REM Run the reindex script
-npm run reindex
-
-echo RAG reindex script completed!
+REM Rebuilds the AI (RAG) knowledge index. Checks live in run.bat.
+cd /d "%~dp0"
+call run.bat reindex
 pause

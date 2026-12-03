@@ -1,0 +1,28 @@
+# Oracle Cloud Always Free (Ampere A1, arm64) — or any Linux VM with Docker.
+# Caddy terminates HTTPS with an automatic Let's Encrypt certificate; only ports 80/443 are public.
+# Files next to this one: Caddyfile, .env (VOICE_API_TOKEN=..., VOICE_DOMAIN=...; never commit .env).
+services:
+  voice:
+    image: ghcr.io/dineshr0610/chitti-voice:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TTS_THREADS: "2"
+    expose: ["7860"]
+    mem_limit: 3g
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [voice]
+    env_file: .env
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data: {}

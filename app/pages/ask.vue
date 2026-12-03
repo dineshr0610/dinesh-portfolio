@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SpeakerWaveIcon, StopIcon, CheckIcon, ChevronRightIcon } from '@heroicons/vue/24/outline'
+import { SpeakerWaveIcon, StopIcon, PauseIcon, PlayIcon, CheckIcon, ChevronRightIcon } from '@heroicons/vue/24/outline'
 /**
  * Chitti: conversation UI for the portfolio's RAG assistant.
  * API contract unchanged:
@@ -10,6 +10,7 @@ import { SpeakerWaveIcon, StopIcon, CheckIcon, ChevronRightIcon } from '@heroico
 import { ref, computed, nextTick, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { marked } from 'marked'
 import RelatedItems from '~/components/ai/RelatedItems.vue'
+import { useChittiVoice, VOICE_OPTIONS } from '~/composables/useChittiVoice'
 import { prefersReducedMotion } from '~/plugins/motion'
 
 const NeuralCore = defineAsyncComponent(() => import('~/components/three/NeuralCore.vue'))
@@ -34,8 +35,9 @@ const email = ref('')
 const loading = ref(false)
 const needsEmail = ref(false)
 const pendingQuestion = ref('')
-const voiceEnabled = ref(false)
-const speakingId = ref<number | null>(null)
+// Optional voice (Chitti / 2.0); the text answer never depends on it.
+const tts = useChittiVoice()
+const voiceEnabled = tts.enabled
 const thread = ref<Msg[]>([])
 const scroller = ref<HTMLElement | null>(null)
 const input = ref<HTMLTextAreaElement | null>(null)
@@ -128,34 +130,28 @@ function stopSteps() {
   stepTimer = null
 }
 
-// ── Voice (unchanged behaviour, per message) ──────────────────────────────
+// ── Voice (optional; falls back to browser speech, then to text only) ─────
 function speak(text: string, id: number) {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return
-  window.speechSynthesis.cancel()
-  const utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = 'en-US'
-  utterance.rate = 1
-  utterance.pitch = 1
-  utterance.volume = 1
-  const voices = window.speechSynthesis.getVoices()
-  const voice = voices.find(v => v.lang.includes('en') && v.name.includes('Google')) || voices.find(v => v.lang.includes('en'))
-  if (voice) utterance.voice = voice
-  utterance.onstart = () => { speakingId.value = id }
-  utterance.onend = () => { speakingId.value = null }
-  utterance.onerror = () => { speakingId.value = null }
-  window.speechSynthesis.speak(utterance)
+  tts.speak(id, text)
 }
 
 function stopSpeaking() {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return
-  window.speechSynthesis.cancel()
-  speakingId.value = null
+  tts.stop()
 }
+
+const voiceLabel = computed(() => ({
+  loading: tts.engine.value === 'browser' ? 'Starting…' : 'Generating voice…',
+  playing: 'Speaking',
+  paused: 'Paused',
+  error: '',
+  idle: '',
+}[tts.status.value]))
 
 // ── Ask ───────────────────────────────────────────────────────────────────
 async function askQuestion(preset?: string) {
   const question = (preset ?? q.value).trim()
   if (!question || loading.value) return
+  if (voiceEnabled.value) tts.unlock() // still inside the user's click/Enter: allows auto-read on mobile
 
   push({ role: 'user', text: question })
   q.value = ''
@@ -292,14 +288,31 @@ onBeforeUnmount(() => {
             <div class="flex justify-between"><dt class="text-bone-faint">Fallback</dt><dd class="text-bone-dim">Human (email)</dd></div>
           </dl>
 
-          <label class="flex cursor-pointer items-center justify-between border-t border-line pt-6 text-sm text-bone-dim">
-            Read answers aloud
-            <span class="relative inline-flex">
-              <input v-model="voiceEnabled" type="checkbox" class="peer sr-only">
-              <span class="h-6 w-11 rounded-full border border-line-strong bg-ink-2 transition-colors peer-checked:border-ion/60 peer-checked:bg-ion-deep peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ion" />
-              <span class="absolute left-1 top-1 h-4 w-4 rounded-full bg-bone transition-transform duration-250 peer-checked:translate-x-5" />
-            </span>
-          </label>
+          <div class="space-y-4 border-t border-line pt-6">
+            <label class="flex cursor-pointer items-center justify-between text-sm text-bone-dim">
+              Read answers aloud
+              <span class="relative inline-flex">
+                <input v-model="voiceEnabled" type="checkbox" class="peer sr-only">
+                <span class="h-6 w-11 rounded-full border border-line-strong bg-ink-2 transition-colors peer-checked:border-ion/60 peer-checked:bg-ion-deep peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ion" />
+                <span class="absolute left-1 top-1 h-4 w-4 rounded-full bg-bone transition-transform duration-250 peer-checked:translate-x-5" />
+              </span>
+            </label>
+            <fieldset>
+              <legend class="mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-bone-faint">Voice</legend>
+              <div class="grid grid-cols-2 gap-2" role="radiogroup">
+                <label
+                  v-for="o in VOICE_OPTIONS"
+                  :key="o.id"
+                  class="cursor-pointer rounded-card border px-3 py-2 text-left transition-colors"
+                  :class="tts.voice.value === o.id ? 'border-ion/60 bg-ion/10 text-bone' : 'border-line text-bone-dim hover:border-line-strong'"
+                >
+                  <input v-model="tts.voice.value" type="radio" name="chitti-voice" :value="o.id" class="sr-only">
+                  <span class="block text-sm">{{ o.label }}</span>
+                  <span class="block text-[11px] text-bone-faint">{{ o.hint }}</span>
+                </label>
+              </div>
+            </fieldset>
+          </div>
 
           <button v-if="!empty" type="button" class="link-u text-sm text-bone-dim hover:text-bone" @click="clear">Start a new conversation</button>
         </div>
@@ -350,9 +363,20 @@ onBeforeUnmount(() => {
                   v-html="render(m.shown ?? m.text)"
                 />
 
-                <div v-if="m.kind === 'answer' && m.shown === m.text" class="mt-4 flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.12em] text-bone-faint">
-                  <button v-if="speakingId !== m.id" type="button" class="inline-flex items-center gap-1.5 hover:text-bone" @click="speak(m.text, m.id)"><SpeakerWaveIcon class="h-3.5 w-3.5" aria-hidden="true" /> Listen</button>
-                  <button v-else type="button" class="inline-flex items-center gap-1.5 text-ion hover:text-bone" @click="stopSpeaking"><StopIcon class="h-3.5 w-3.5" aria-hidden="true" /> Stop</button>
+                <div v-if="m.kind === 'answer' && m.shown === m.text" class="mt-4 font-mono text-[11px] uppercase tracking-[0.12em] text-bone-faint">
+                  <div class="flex flex-wrap items-center gap-4">
+                    <button v-if="tts.activeId.value !== m.id" type="button" class="inline-flex items-center gap-1.5 hover:text-bone" @click="speak(m.text, m.id)"><SpeakerWaveIcon class="h-3.5 w-3.5" aria-hidden="true" /> Listen</button>
+                    <template v-else>
+                      <button v-if="tts.status.value === 'paused'" type="button" class="inline-flex items-center gap-1.5 text-ion hover:text-bone" @click="tts.resume()"><PlayIcon class="h-3.5 w-3.5" aria-hidden="true" /> Resume</button>
+                      <button v-else-if="tts.status.value === 'playing' || tts.status.value === 'loading'" type="button" class="inline-flex items-center gap-1.5 text-ion hover:text-bone" @click="tts.pause()"><PauseIcon class="h-3.5 w-3.5" aria-hidden="true" /> Pause</button>
+                      <button type="button" class="inline-flex items-center gap-1.5 hover:text-bone" @click="stopSpeaking"><StopIcon class="h-3.5 w-3.5" aria-hidden="true" /> Stop</button>
+                      <span v-if="voiceLabel" class="inline-flex items-center gap-1.5 normal-case tracking-normal" :class="tts.status.value === 'loading' ? 'text-bone-faint' : 'text-ion'" aria-live="polite">
+                        <span class="h-1.5 w-1.5 rounded-full bg-current" :class="tts.status.value === 'loading' && 'motion-safe:animate-pulse'" />
+                        {{ voiceLabel }} · {{ tts.voice.value === '2point0' ? '2.0' : 'Chitti' }}
+                      </span>
+                    </template>
+                  </div>
+                  <p v-if="tts.notice.value && (tts.activeId.value === m.id || tts.status.value === 'error')" class="mt-2 normal-case tracking-normal text-bone-faint" role="status">{{ tts.notice.value }}</p>
                 </div>
 
                 <RelatedItems v-if="m.related?.length && m.shown === m.text" :items="m.related" />
@@ -414,6 +438,10 @@ onBeforeUnmount(() => {
             <span>Enter to send · Shift + Enter for a new line</span>
             <span class="flex items-center gap-4 lg:hidden">
               <label class="flex items-center gap-1.5"><input v-model="voiceEnabled" type="checkbox" class="accent-ion"> Voice</label>
+              <label class="sr-only" for="voice-pick-m">Voice</label>
+              <select id="voice-pick-m" v-model="tts.voice.value" class="rounded border border-line bg-ink-1 px-1.5 py-0.5 text-[10px] uppercase text-bone-dim">
+                <option v-for="o in VOICE_OPTIONS" :key="o.id" :value="o.id">{{ o.label }}</option>
+              </select>
               <button v-if="!empty" type="button" class="hover:text-bone" @click="clear">New chat</button>
             </span>
           </div>

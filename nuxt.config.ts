@@ -102,6 +102,16 @@ export default defineNuxtConfig({
     // baked into build output; Nuxt fills it at RUNTIME from the env var NUXT_CLOUDINARY_MASTER_KEY.
     CLOUDINARY_MASTER_KEY: '',
 
+    // Optional admin allowlist override (comma-separated), from env NUXT_ADMIN_EMAILS at runtime.
+    // Empty = the built-in list in server/utils/admin.ts.
+    ADMIN_EMAILS: '',
+
+    // Chitti Voice: externally hosted voice service (server-only). Set NUXT_VOICE_API_URL / NUXT_VOICE_API_TOKEN.
+    // Empty = voice falls back to the browser's speech engine.
+    VOICE_API_URL: '',
+    VOICE_API_TOKEN: '',
+    VOICE_TIMEOUT_MS: '', // optional (NUXT_VOICE_TIMEOUT_MS), default 25000, clamped 3000–55000
+
     // Backward-compatible aliases
     EMAILJS_ADMIN_TEMPLATE_ID: process.env.EMAILJS_ADMIN_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_CONTACT || 'template_ykdoosr',
     EMAILJS_USER_TEMPLATE_ID: process.env.EMAILJS_USER_TEMPLATE_ID || process.env.EMAILJS_TEMPLATE_AUTOREPLY || 'template_7jt4rmf',

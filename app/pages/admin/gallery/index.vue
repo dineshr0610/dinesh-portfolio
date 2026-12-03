@@ -1,19 +1,27 @@
 <script setup lang="ts">
-definePageMeta({
-  layout: 'admin'
-})
+import { errMessage } from '~/utils/admin'
 
+definePageMeta({
+  layout: 'admin',
+  middleware: 'admin'
+})
+useHead({ title: 'Gallery — Console' })
+
+const { show } = useToast()
 const loading = ref(true)
 const items = ref<any[]>([])
 const filter = ref('all') // all | image | video
+const search = ref('')
+const loadError = ref('')
 
 // Fetch data
 async function load() {
   loading.value = true
   try {
+    loadError.value = ''
     items.value = await $fetch('/api/admin/gallery') as any[]
   } catch (e) {
-    console.error(e)
+    loadError.value = errMessage(e, 'Could not load the gallery.')
   } finally {
     loading.value = false
   }
@@ -21,8 +29,10 @@ async function load() {
 
 // Computed filtered items
 const filteredItems = computed(() => {
-  if (filter.value === 'all') return items.value
-  return items.value.filter(i => i.type === filter.value)
+  const q = search.value.trim().toLowerCase()
+  return items.value.filter(i =>
+    (filter.value === 'all' || i.type === filter.value) &&
+    (!q || [i.title, i.description, ...(i.tags || [])].some(v => String(v || '').toLowerCase().includes(q))))
 })
 
 // Validation helper for images
@@ -40,17 +50,20 @@ async function togglePublish(item: any) {
         body: { id: item.id, published: newVal }
     })
     item.published = newVal
+    show('success', newVal ? 'Published.' : 'Moved to drafts.')
   } catch (e) {
-    alert('Failed to update status')
+    show('error', errMessage(e, 'Failed to update status'))
   }
 }
 
 async function remove(id: string) {
-  if (!confirm('Permanently delete this item?')) return
-  await $fetch('/api/admin/gallery/delete', {
-    method: 'POST',
-    body: { id }
-  })
+  if (!confirm('Permanently delete this gallery item?\n\nThe file itself stays on Cloudinary and in the media library.')) return
+  try {
+    await $fetch('/api/admin/gallery/delete', { method: 'POST', body: { id } })
+    show('success', 'Gallery item deleted.')
+  } catch (e) {
+    show('error', errMessage(e, 'Could not delete the item.'))
+  }
   load()
 }
 
@@ -65,7 +78,8 @@ onMounted(load)
         <p class="text-gray-500 mt-1">Curate your visual portfolio</p>
       </div>
       
-      <div class="flex gap-3">
+      <div class="flex flex-wrap gap-3">
+         <input v-model="search" type="search" placeholder="Search…" aria-label="Search gallery" class="px-3 py-2 text-sm">
          <select v-model="filter" class="border rounded-lg px-3 py-2 bg-white shadow-sm focus:ring-2 focus:ring-indigo-500 outline-none">
             <option value="all">All Media</option>
             <option value="image">Images</option>
@@ -78,6 +92,7 @@ onMounted(load)
         >
           <span>+</span> Add Media
         </NuxtLink>
+        <NuxtLink to="/admin/gallery/bulk" class="rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-semibold">Add many</NuxtLink>
       </div>
     </div>
 
@@ -85,8 +100,10 @@ onMounted(load)
         Loading gallery...
     </div>
 
+    <p v-else-if="loadError" class="rounded-xl bg-red-50 p-6 text-sm text-red-800">{{ loadError }}</p>
+
     <div v-else-if="filteredItems.length === 0" class="py-12 text-center bg-gray-50 rounded-xl border border-dashed border-gray-300">
-        <p class="text-gray-500">No media found matching your filter.</p>
+        <p class="text-gray-500">{{ items.length ? 'No media found matching your filter.' : 'The gallery is empty. Use “Add many” to upload a batch of photos.' }}</p>
     </div>
 
     <!-- Grid Layout for Gallery Items -->

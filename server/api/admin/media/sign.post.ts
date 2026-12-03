@@ -48,6 +48,27 @@ export default defineEventHandler(async (event) => {
   const params: Record<string, string | number> = { timestamp }
   if (folder) params[account.folder_mode === 'dynamic' ? 'asset_folder' : 'folder'] = folder
 
+  // Optional custom public ID (file name part only). Never overwrites an existing asset.
+  const publicId = String(body?.publicId ?? '').trim()
+  if (publicId) {
+    if (publicId.length > 120 || !/^[A-Za-z0-9_\-.]+$/.test(publicId) || publicId.startsWith('.')) {
+      throw createError({ statusCode: 400, statusMessage: 'Public ID may contain letters, numbers, "_", "-" and "." only (max 120).' })
+    }
+    params.public_id = publicId
+    params.overwrite = 'false'
+  } else {
+    // Readable IDs: original file name + random suffix (no collisions, no overwrites)
+    params.use_filename = 'true'
+    params.unique_filename = 'true'
+  }
+
+  // Optional tags (e.g. the Admin section) to help find assets later in Cloudinary
+  const tags = (Array.isArray(body?.tags) ? body.tags : [])
+    .map((t: unknown) => String(t).trim().toLowerCase())
+    .filter((t: string) => /^[a-z0-9_-]{1,40}$/.test(t))
+    .slice(0, 5)
+  if (tags.length) params.tags = tags.join(',')
+
   const signature = signParams(params, secretOf(account), 'sha256')
   const limits = account.last_usage?.media_limits
   const maxBytes = resourceType === 'image'

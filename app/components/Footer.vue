@@ -8,9 +8,9 @@
       <div class="md:col-span-5">
         <p class="font-display text-2xl text-bone">Dinesh R</p>
         <p class="mt-3 max-w-xs text-sm leading-relaxed text-bone-dim">
-          Frontend engineer &amp; M.Tech CSE student building web products with an AI core.
+          {{ profile.tagline }}
         </p>
-        <a href="mailto:dinesh2370049@ssn.edu.in" class="link-u mt-8 inline-block font-display text-lg text-bone">dinesh2370049@ssn.edu.in</a>
+        <a :href="`mailto:${profile.email}`" class="link-u mt-8 inline-block font-display text-lg text-bone">{{ profile.email }}</a>
       </div>
 
       <nav class="grid grid-cols-2 gap-8 md:col-span-4" aria-label="Footer">
@@ -27,9 +27,9 @@
         <div>
           <p class="eyebrow mb-4 text-bone-faint">Connect</p>
           <ul class="space-y-2.5 text-sm">
-            <li><a href="https://github.com/dineshr0610" target="_blank" rel="noopener" class="link-u text-bone-dim hover:text-bone">GitHub ↗</a></li>
-            <li><a href="https://www.linkedin.com/in/dineshr0610" target="_blank" rel="noopener" class="link-u text-bone-dim hover:text-bone">LinkedIn ↗</a></li>
-            <li><a href="/Dinesh_Resume.pdf" target="_blank" rel="noopener" class="link-u text-bone-dim hover:text-bone">Résumé ↗</a></li>
+            <li v-if="profile.github_url"><a :href="profile.github_url" target="_blank" rel="noopener" class="link-u text-bone-dim hover:text-bone">GitHub ↗</a></li>
+            <li v-if="profile.linkedin_url"><a :href="profile.linkedin_url" target="_blank" rel="noopener" class="link-u text-bone-dim hover:text-bone">LinkedIn ↗</a></li>
+            <li v-if="profile.resume_url"><a :href="profile.resume_url" target="_blank" rel="noopener" class="link-u text-bone-dim hover:text-bone">Résumé ↗</a></li>
             <li><NuxtLink to="/ask" class="link-u text-bone-dim hover:text-bone">Ask Chitti</NuxtLink></li>
             <li><NuxtLink to="/contact" class="link-u text-bone-dim hover:text-bone">Contact</NuxtLink></li>
           </ul>
@@ -56,7 +56,12 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+
 const year = new Date().getFullYear()
+// Editable in Admin → Profile & site text (falls back to the original text)
+const site = useSiteContent()
+const profile = computed(() => site.value.profile)
 
 function react(type: 'contact' | 'idle') {
   if (typeof window !== 'undefined') {

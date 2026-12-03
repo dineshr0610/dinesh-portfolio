@@ -1,5 +1,5 @@
 @echo off
-echo Starting Nuxt dev server (frontend + Nitro backend/API)...
-
-REM Nuxt dev runs both the frontend and the Nitro backend/API
-npm run dev
+REM Starts the dev server (frontend + Nitro API) and opens the browser when ready.
+REM All checks (Node, .env, dependencies, port) live in run.bat.
+cd /d "%~dp0"
+call run.bat dev

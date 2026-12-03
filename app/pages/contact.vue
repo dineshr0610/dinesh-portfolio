@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { CheckIcon } from '@heroicons/vue/24/outline'
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import SplitWords from '~/components/ui/SplitWords.vue'
 
 useHead({ title: 'Contact — Dinesh R' })
 
 const { show } = useToast()
 
-const EMAIL = 'dinesh2370049@ssn.edu.in'
+// Editable in Admin → Profile & site text (falls back to the original text)
+const site = useSiteContent()
+const profile = computed(() => site.value.profile)
+const EMAIL = computed(() => profile.value.email)
 
 const name = ref('')
 const email = ref('')
@@ -82,11 +85,11 @@ async function handleSubmit() {
 
 async function copyEmail() {
   try {
-    await navigator.clipboard.writeText(EMAIL)
+    await navigator.clipboard.writeText(EMAIL.value)
     copied.value = true
     setTimeout(() => (copied.value = false), 1800)
   } catch {
-    window.location.href = `mailto:${EMAIL}`
+    window.location.href = `mailto:${EMAIL.value}`
   }
 }
 </script>
@@ -121,12 +124,12 @@ async function copyEmail() {
           <div class="grid grid-cols-2 gap-6 border-t border-line pt-8 sm:grid-cols-3">
             <div>
               <p class="eyebrow mb-2 text-bone-faint">Elsewhere</p>
-              <a href="https://www.linkedin.com/in/dineshr0610" target="_blank" rel="noopener" class="link-u block text-bone">LinkedIn ↗</a>
-              <a href="https://github.com/dineshr0610" target="_blank" rel="noopener" class="link-u mt-1 block text-bone">GitHub ↗</a>
+              <a v-if="profile.linkedin_url" :href="profile.linkedin_url" target="_blank" rel="noopener" class="link-u block text-bone">LinkedIn ↗</a>
+              <a v-if="profile.github_url" :href="profile.github_url" target="_blank" rel="noopener" class="link-u mt-1 block text-bone">GitHub ↗</a>
             </div>
             <div>
               <p class="eyebrow mb-2 text-bone-faint">Availability</p>
-              <p class="flex items-center gap-2 text-bone"><span class="h-1.5 w-1.5 rounded-full bg-signal" />Open to internships</p>
+              <p class="flex items-center gap-2 text-bone"><span class="h-1.5 w-1.5 rounded-full bg-signal" />{{ profile.availability }}</p>
             </div>
             <div>
               <p class="eyebrow mb-2 text-bone-faint">In a hurry?</p>

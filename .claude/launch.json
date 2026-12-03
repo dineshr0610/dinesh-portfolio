@@ -1,0 +1,32 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nuxt-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "nuxt-dev-voice",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "E:/chitti-voice-lab/dev-voice.ps1"],
+      "port": 3002
+    },
+    {
+      "name": "nuxt-prod",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--env-file=.env",
+        ".output/server/index.mjs"
+      ],
+      "port": 3001,
+      "env": {
+        "PORT": "3001"
+      }
+    }
+  ]
+}

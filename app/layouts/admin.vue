@@ -12,23 +12,30 @@ watch(() => route.path, () => {
 })
 
 const groups = [
-  { label: 'AI', links: [
-    { to: '/admin/ai/reindex', label: 'Reindex knowledge' },
-    { to: '/admin/ai-knowledge', label: 'AI knowledge' },
-    { to: '/admin/questions', label: 'Visitor questions' },
-  ] },
-  { label: 'Media', links: [
-    { to: '/admin/media/upload', label: 'Upload media' },
-    { to: '/admin/media/accounts', label: 'Cloudinary accounts' },
-  ] },
   { label: 'Content', links: [
+    { to: '/admin/profile', label: 'Profile & site text' },
     { to: '/admin/projects', label: 'Projects' },
     { to: '/admin/achievements', label: 'Achievements' },
     { to: '/admin/timeline', label: 'Timeline' },
     { to: '/admin/gallery', label: 'Gallery' },
     { to: '/admin/social-highlights', label: 'Social highlights' },
   ] },
+  { label: 'Media', links: [
+    { to: '/admin/media', label: 'Media library', exact: true },
+    { to: '/admin/media/accounts', label: 'Cloudinary accounts' },
+  ] },
+  { label: 'AI', links: [
+    { to: '/admin/ai-knowledge', label: 'AI knowledge' },
+    { to: '/admin/questions', label: 'Visitor questions' },
+    { to: '/admin/ai/reindex', label: 'Reindex knowledge' },
+  ] },
 ]
+
+const supabase = useSupabaseClient()
+async function signOut() {
+  await supabase.auth.signOut()
+  await navigateTo('/admin/login')
+}
 </script>
 
 <template>
@@ -59,12 +66,13 @@ const groups = [
         <nav class="mt-16 space-y-8 md:mt-10">
           <div v-for="g in groups" :key="g.label">
             <p class="mb-2 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-bone-faint">{{ g.label }}</p>
-            <NuxtLink v-for="l in g.links" :key="l.to" :to="l.to" class="nav" active-class="active-nav">{{ l.label }}</NuxtLink>
+            <NuxtLink v-for="l in g.links" :key="l.to" :to="l.to" class="nav" :active-class="l.exact ? '' : 'active-nav'" :exact-active-class="'active-nav'">{{ l.label }}</NuxtLink>
           </div>
         </nav>
       </div>
-      <div class="mt-auto border-t border-line px-6 py-5">
+      <div class="mt-auto flex items-center justify-between border-t border-line px-6 py-5">
         <NuxtLink to="/" class="text-sm text-bone-dim hover:text-bone">← View site</NuxtLink>
+        <button type="button" class="text-sm text-bone-faint hover:text-bone" @click="signOut">Sign out</button>
       </div>
     </aside>
 

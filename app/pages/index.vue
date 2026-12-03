@@ -17,6 +17,13 @@ const { data: projects } = await useFetch<any[]>('/api/projects')
 const { data: galleryData } = await useFetch<any[]>('/api/public/gallery')
 const { data: timeline } = await useFetch<any[]>('/api/public/timeline')
 const { data: achievements } = await useFetch<any[]>('/api/achievements')
+// "What I'm doing now" (Admin dashboard). null when nothing is published, so the section hides.
+const { data: nowData } = await useFetch<{ now: any }>('/api/public/now', { key: 'home-now' })
+const now = computed(() => nowData.value?.now ?? null)
+const nowUpdated = computed(() => {
+  const d = now.value?.updated_at ? new Date(now.value.updated_at) : null
+  return d && !isNaN(d.getTime()) ? d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : ''
+})
 
 const featured = computed(() => (projects.value || []).filter((p: any) => !p.hidden).slice(0, 3))
 const galleryThumbs = computed(() => (galleryData.value || []).slice(0, 4))
@@ -29,23 +36,10 @@ const stats = computed(() => [
   { n: (timeline.value || []).length, label: 'Chapters so far' },
 ])
 
-const capabilities = [
-  {
-    title: 'Interface engineering',
-    line: 'Component systems, motion and rendering performance, built to feel effortless.',
-    items: ['Vue 3', 'Nuxt', 'TypeScript', 'Tailwind CSS', 'GSAP', 'Three.js / WebGL'],
-  },
-  {
-    title: 'Systems & data',
-    line: 'APIs, schemas and the plumbing that keeps interfaces honest and fast.',
-    items: ['Node.js', 'Express', 'Supabase · Postgres', 'MongoDB', 'REST design', 'Vercel'],
-  },
-  {
-    title: 'Applied AI',
-    line: 'Retrieval systems and recommendations that are useful, grounded, and explainable.',
-    items: ['RAG pipelines', 'Embeddings · pgvector', 'OpenRouter LLMs', 'Hybrid search', 'Collaborative filtering', 'Python'],
-  },
-]
+// Editable in Admin → Profile & site text (falls back to the original text)
+const site = useSiteContent()
+const capabilities = computed(() => site.value.home.capabilities)
+const profile = computed(() => site.value.profile)
 
 const prompts = [
   'What is Dinesh building right now?',
@@ -129,7 +123,8 @@ onMounted(async () => {
             ]"
           />
 
-          <p class="lede mt-8 text-pretty" data-intro>
+          <p v-if="site.home.lede" class="lede mt-8 text-pretty" data-intro>{{ site.home.lede }}</p>
+          <p v-else class="lede mt-8 text-pretty" data-intro>
             I'm Dinesh, a frontend engineer and M.Tech CSE student at SSN College of Engineering.
             I build fast, considered web products, and lately the AI that lives inside them.
           </p>
@@ -161,21 +156,21 @@ onMounted(async () => {
         <dl class="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-4">
           <div>
             <dt class="eyebrow text-bone-faint">Based in</dt>
-            <dd class="mt-1.5 text-sm text-bone">India</dd>
+            <dd class="mt-1.5 text-sm text-bone">{{ profile.location }}</dd>
           </div>
           <div>
             <dt class="eyebrow text-bone-faint">Studying</dt>
-            <dd class="mt-1.5 text-sm text-bone">M.Tech CSE · SSN ’28</dd>
+            <dd class="mt-1.5 text-sm text-bone">{{ profile.studying }}</dd>
           </div>
           <div>
             <dt class="eyebrow text-bone-faint">Focus</dt>
-            <dd class="mt-1.5 text-sm text-bone">Vue · Nuxt · RAG systems</dd>
+            <dd class="mt-1.5 text-sm text-bone">{{ profile.focus }}</dd>
           </div>
           <div>
             <dt class="eyebrow text-bone-faint">Status</dt>
             <dd class="mt-1.5 flex items-center gap-2 text-sm text-bone">
               <span class="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
-              Open to internships
+              {{ profile.availability }}
             </dd>
           </div>
         </dl>
@@ -191,7 +186,7 @@ onMounted(async () => {
         <div class="lg:col-span-9">
           <ScrubText
             class="font-display text-[clamp(1.6rem,3.4vw,3rem)] font-normal leading-[1.18] tracking-[-0.015em] text-bone text-pretty"
-            text="I work where engineering meets craft: interfaces that load fast, move with intent, and get smarter with every question. This portfolio is the proof. Designed, built, and wired to its own AI by me."
+            :text="site.home.intro"
             :accent="['craft', 'intent', 'smarter']"
           />
 
@@ -201,6 +196,43 @@ onMounted(async () => {
               <dt class="eyebrow mt-3">{{ s.label }}</dt>
             </div>
           </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ NOW (hidden when nothing is published) ═══════════════════════ -->
+    <section v-if="now?.title" class="section shell pt-0" aria-labelledby="now-title">
+      <div
+        class="grid overflow-hidden rounded-panel border border-line bg-ink-1"
+        :class="now.media ? 'lg:grid-cols-12' : ''"
+      >
+        <div class="flex flex-col justify-center gap-5 p-7 md:p-10" :class="now.media ? 'lg:col-span-5' : 'max-w-3xl'">
+          <p class="eyebrow flex items-center gap-2">
+            <span class="inline-block h-2 w-2 rounded-full bg-signal" aria-hidden="true" />
+            What I'm doing now
+            <span v-if="nowUpdated" class="text-bone-faint">· {{ nowUpdated }}</span>
+          </p>
+          <h2 id="now-title" class="display text-[clamp(1.6rem,3vw,2.5rem)] leading-[1.1] text-balance">{{ now.title }}</h2>
+          <p v-if="now.description" class="whitespace-pre-line text-bone-dim text-pretty">{{ now.description }}</p>
+        </div>
+        <div v-if="now.media" class="relative min-h-[240px] bg-ink-2 lg:col-span-7">
+          <video
+            v-if="now.media.type === 'video'"
+            :src="now.media.src"
+            :poster="now.media.poster ? cld(now.media.poster, 1400) : undefined"
+            controls
+            playsinline
+            preload="none"
+            class="absolute inset-0 h-full w-full bg-black object-contain"
+          />
+          <img
+            v-else
+            :src="cld(now.media.src, 1400)"
+            :alt="now.title"
+            loading="lazy"
+            decoding="async"
+            class="absolute inset-0 h-full w-full object-cover"
+          >
         </div>
       </div>
     </section>

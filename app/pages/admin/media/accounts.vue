@@ -173,10 +173,19 @@ onMounted(load)
           account only changes when you choose it.
         </p>
       </div>
-      <button class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700" @click="showAdd = !showAdd">
-        {{ showAdd ? 'Cancel' : 'Add account' }}
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <NuxtLink v-if="activeCount" to="/admin/media?upload=1" class="btn-sec px-5 py-2.5 text-sm font-semibold">Upload media</NuxtLink>
+        <button class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700" @click="showAdd = !showAdd">
+          {{ showAdd ? 'Cancel' : 'Add account' }}
+        </button>
+      </div>
     </div>
+
+    <p v-if="activeCount" class="mb-6 rounded-lg bg-white px-4 py-3 text-sm text-gray-600 shadow-sm">
+      Ready to upload. Use <NuxtLink to="/admin/media?upload=1" class="font-semibold text-indigo-600">Media library → Upload</NuxtLink>,
+      or the <span class="font-semibold">Upload</span> / <span class="font-semibold">Choose from library</span> buttons next to every image and video field
+      in Projects, Achievements, Timeline and Gallery.
+    </p>
 
     <div v-if="notice" class="mb-6 rounded-lg px-4 py-3 text-sm" :class="notice.type === 'ok' ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'" role="status">
       {{ notice.text }}

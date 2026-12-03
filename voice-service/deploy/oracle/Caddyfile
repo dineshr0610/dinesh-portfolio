@@ -1,0 +1,7 @@
+# VOICE_DOMAIN: your own (sub)domain pointed at the VM, or the free <ip-with-dashes>.sslip.io name.
+{$VOICE_DOMAIN} {
+	request_body {
+		max_size 8KB
+	}
+	reverse_proxy voice:7860
+}

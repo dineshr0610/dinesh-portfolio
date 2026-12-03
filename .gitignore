@@ -23,3 +23,10 @@ logs
 .env.*
 !.env.example
 .vscode/
+
+# Local movie files (never commit)
+/chitti video/
+
+# Voice service: model weights are downloaded at build time (never commit)
+/voice-service/models/
+__pycache__/

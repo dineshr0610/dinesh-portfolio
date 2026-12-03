@@ -1,4 +1,6 @@
 <script setup>
+import { sanitizeEmbed } from '~/utils/embed'
+
 definePageMeta({
   layout: 'admin',
   middleware: 'admin'
@@ -65,7 +67,7 @@ async function deleteItem(id) {
                       We set the inner container to 500px width and scale it down to fit the 96px (w-24) container.
                       Scale = 96 / 500 ~= 0.192. Let's use 0.2 approx.
                    -->
-                   <div v-if="item.embed_html" class="absolute top-0 left-0 origin-top-left w-[500px] h-[400px] pointer-events-none" style="transform: scale(0.192);" v-html="item.embed_html"></div>
+                   <div v-if="item.embed_html" class="absolute top-0 left-0 origin-top-left w-[500px] h-[400px] pointer-events-none" style="transform: scale(0.192);" v-html="sanitizeEmbed(item.embed_html)"></div>
                    <span v-else class="text-[10px] text-center px-1">No Embed</span>
                 </div>
               </td>

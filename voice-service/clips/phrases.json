@@ -1,0 +1,21 @@
+{
+  "comment": "Sentences pre-rendered into the clip library for both voices (served instantly by /api/voice, no voice service needed). Keep them to fixed lines the assistant really says. 'imports' is only for recordings you own or hold a written licence for: {voice, text, file, source: 'licensed', license: 'who granted it, when, reference'}.",
+  "phrases": [
+    "Hello!",
+    "Hi!",
+    "Hello! I'm Chitti, Dinesh's portfolio assistant.",
+    "Ask me anything about Dinesh.",
+    "I don't have verified information about that in my database yet.",
+    "If you'd like, please share your email below.",
+    "Dinesh will personally review your question and respond.",
+    "I only found limited verified information about this.",
+    "Leave your email and Dinesh can follow up with a complete answer.",
+    "Thanks!",
+    "I've sent your question to Dinesh.",
+    "He'll get back to you soon.",
+    "My brain is currently offline.",
+    "Please try again later.",
+    "Failed to send email."
+  ],
+  "imports": []
+}

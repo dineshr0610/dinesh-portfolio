@@ -20,7 +20,7 @@
       <p v-if="item.short" class="mt-2 text-xs text-bone-dim line-clamp-2">{{ item.short }}</p>
 
       <NuxtLink
-        :to="item.route || '/updates'"
+        :to="item.route || '/'"
         class="inline-flex items-center mt-4 text-xs font-semibold text-ion hover:text-bone"
       >
         Read Update

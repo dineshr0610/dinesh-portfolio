@@ -9,24 +9,12 @@ useHead({ title: 'About — Dinesh R' })
 const { data: projectsData } = await useFetch<any[]>('/api/projects')
 const projects = computed(() => (projectsData.value || []).filter((p: any) => !p.hidden))
 
-const principles = [
-  { title: 'Speed is a feature.', body: 'A fast first paint and a responsive tap say more about care than any animation can.' },
-  { title: 'Motion should explain.', body: 'Every transition earns its place by showing where something came from, or where it went.' },
-  { title: 'AI should show its work.', body: 'Useful assistants cite their sources, admit what they don’t know, and hand off to a human.' },
-]
-
-const toolkit = [
-  { area: 'Frontend', items: 'HTML, CSS, JavaScript, TypeScript, Vue 3, Nuxt, Tailwind CSS, Bootstrap, GSAP, Three.js' },
-  { area: 'Backend', items: 'Node.js, Express, Nitro server routes, Flask (ML services), Spring Boot basics' },
-  { area: 'Data', items: 'Supabase / Postgres, pgvector, MongoDB, SQL' },
-  { area: 'Applied AI', items: 'RAG pipelines, embeddings, hybrid search, OpenRouter LLMs, collaborative filtering, pandas, NumPy' },
-  { area: 'Tooling', items: 'Git & GitHub, Vercel, Render, Cloudinary, Docker (learning), VS Code' },
-]
-
-const education = [
-  { years: '2023 — 2028', school: 'SSN College of Engineering', detail: 'M.Tech (Integrated) · Computer Science & Engineering' },
-  { years: '2023 — 2026', school: 'NxtWave · CCBP 4.0 Academy', detail: 'Fellow · Full-stack development' },
-]
+// Editable in Admin → Profile & site text (falls back to the original text)
+const site = useSiteContent()
+const principles = computed(() => site.value.about.principles)
+const toolkit = computed(() => site.value.about.toolkit)
+const education = computed(() => site.value.about.education)
+const profile = computed(() => site.value.profile)
 </script>
 
 <template>
@@ -42,7 +30,15 @@ const education = [
           :segments="[{ text: 'I build for' }, { text: 'the web,', br: true }, { text: 'with' }, { text: 'care.', class: 'serif-em text-ember' }]"
         />
 
-        <div class="mt-14 grid gap-8 md:grid-cols-2" v-reveal>
+        <div v-if="site.about.intro?.length" class="mt-14 grid gap-8 md:grid-cols-2" v-reveal>
+          <p
+            v-for="(para, i) in site.about.intro"
+            :key="i"
+            class="text-[1.0625rem] leading-relaxed"
+            :class="[i === 0 ? 'text-bone first-letter:float-left first-letter:mr-3 first-letter:font-serif first-letter:text-[4.2rem] first-letter:leading-[0.8] first-letter:text-ember' : 'text-bone-dim', i > 0 && i === site.about.intro.length - 1 && i % 2 === 0 ? 'md:col-span-2' : '']"
+          >{{ para }}</p>
+        </div>
+        <div v-else class="mt-14 grid gap-8 md:grid-cols-2" v-reveal>
           <p class="text-[1.0625rem] leading-relaxed text-bone first-letter:float-left first-letter:mr-3 first-letter:font-serif first-letter:text-[4.2rem] first-letter:leading-[0.8] first-letter:text-ember">
             I’m Dinesh R, an M.Tech (Integrated) Computer Science student at SSN College of Engineering,
             and a frontend-leaning full-stack developer.
@@ -127,13 +123,13 @@ const education = [
     <section class="shell pb-[var(--section-y)]">
       <div class="flex flex-col gap-10 rounded-panel border border-line bg-ink-1 p-8 md:flex-row md:items-end md:justify-between md:p-14" v-reveal>
         <div>
-          <p class="eyebrow mb-5">Open to internships · Remote ready</p>
-          <a href="mailto:dinesh2370049@ssn.edu.in" class="link-u break-all font-display text-[clamp(1.5rem,3.4vw,2.75rem)] text-bone sm:break-normal">dinesh2370049@ssn.edu.in</a>
+          <p class="eyebrow mb-5">{{ profile.availability }} · Remote ready</p>
+          <a :href="`mailto:${profile.email}`" class="link-u break-all font-display text-[clamp(1.5rem,3.4vw,2.75rem)] text-bone sm:break-normal">{{ profile.email }}</a>
         </div>
         <div class="flex flex-wrap gap-3">
-          <a href="/Dinesh_Resume.pdf" target="_blank" rel="noopener" class="btn-primary">Résumé ↗</a>
-          <a href="https://github.com/dineshr0610" target="_blank" rel="noopener" class="btn-ghost">GitHub ↗</a>
-          <a href="https://www.linkedin.com/in/dineshr0610" target="_blank" rel="noopener" class="btn-ghost">LinkedIn ↗</a>
+          <a v-if="profile.resume_url" :href="profile.resume_url" target="_blank" rel="noopener" class="btn-primary">Résumé ↗</a>
+          <a v-if="profile.github_url" :href="profile.github_url" target="_blank" rel="noopener" class="btn-ghost">GitHub ↗</a>
+          <a v-if="profile.linkedin_url" :href="profile.linkedin_url" target="_blank" rel="noopener" class="btn-ghost">LinkedIn ↗</a>
         </div>
       </div>
     </section>
